@@ -73,7 +73,25 @@ From *Validation and counting* in `DATA_CONTRACT.md`:
 
 From *Source formats*: format 3 validates one already-decoded row. File and JSONL ingestion is out of scope.
 
-## NEEDS DECISION summary
+## Sprint 2 integrated importer expectations
+
+Use the selected source and a valid project ID for fixtures that omit project
+context. These expectations cover the import preview and the confirmation gate.
+The original v1 shape-only expectations above remain for reference.
+
+| Fixture or boundary | Expected integrated outcome |
+| --- | --- |
+| `native_segment_start_after_end.json` | Reject the record at `export.annotation.segments[1]`. Segment times must be finite and satisfy `0 <= start < end`. |
+| `native_segment_overlap.json` | Preview one recording. Overlap alone is accepted because segments can represent simultaneous speech. |
+| `native_segment_empty_list.json` and `native_segment_empty_text.json` | Preview one recording per file. Empty transcript evidence cannot establish completion or approved hours. |
+| `manifest_one_broken_line.jsonl` | Preview four accepted recordings and one rejected line. Report physical line 3. |
+| `manifest_one_valid_one_invalid.jsonl` | Preview one accepted recording and one rejected line. Report the invalid string identity at line 2. Both partial previews require acknowledgement before saving. |
+| `manifest_id_duplicate.jsonl` | Preview one unique recording, one duplicate and zero rejected lines. Preserve the first row when the two distinct snapshots lack comparable timestamps. |
+| `unsupported_format.csv` and `unsupported_format.txt` | Block preview and ask for a `.json` or `.jsonl` file. The source family comes from the user's selection. The extension selects document or line parsing. Label Studio compatibility accepts `.json` arrays only. |
+| `native_root_array.json` | Preview one recording. The integrated importer can process an array of individually valid native objects. |
+| `empty_array.json` | Show zero records and disable confirmation. |
+
+## Original v1 open questions
 
 1. **Segment bounds**: should `start >= end` be rejected? What about `start == end` or a negative start? The code currently checks `0 <= start < end`, but the contract text does not say this.
 2. **Segment overlap**: should same-speaker overlap and cross-speaker overlap be accepted, warned about or rejected?

@@ -72,6 +72,33 @@ async function confirm(page,count) {
   assert.equal((await read(page)),undefined);
   return {dropSelected:true,sizeLimitBytes:20*1024*1024};
  });
+ await check('PM-55 unreadable replacement clears the staged file and allows retry',async page=>{
+  await page.getByLabel('Source format',{exact:true}).selectOption('label-studio');
+  const input=page.getByLabel('Choose export file',{exact:true});
+  const preview=page.getByRole('button',{name:'Preview file',exact:true});
+  async function selectFile(name) {
+   await input.setInputFiles({name,mimeType:'application/json',buffer:Buffer.from(fixture)});
+  }
+  await selectFile('earlier.json');
+  await page.getByText('earlier.json',{exact:true}).waitFor();
+  await page.evaluate(()=>{
+   const read=File.prototype.text;
+   File.prototype.text=function(){
+    return this.name==='unreadable.json'
+     ? Promise.reject(new Error('Injected file read failure'))
+     : read.call(this);
+   };
+  });
+  await selectFile('unreadable.json');
+  await page.getByText('The selected file could not be read.',{exact:true}).waitFor();
+  assert.equal(await preview.isDisabled(),true);
+  assert.equal(await page.getByText('earlier.json',{exact:true}).count(),0);
+  assert.equal(await read(page),undefined);
+  await selectFile('retry.json');
+  await preview.click();
+  await page.getByRole('region',{name:'Import preview',exact:true}).waitFor();
+  return {earlierCandidateCleared:true,retryPreviewed:true};
+ });
  await check('PM-54 native approval is distinct from submitted/unknown, with persisted records',async page=>{
   await page.getByRole('button',{name:'Preview native example',exact:true}).click();
   await page.getByRole('region',{name:'Import preview',exact:true}).waitFor();

@@ -27,11 +27,15 @@ export default function ImportPage() {
   }
   async function receive(file?: File) {
     if (!file) return;
+    setContent('');
+    setOptions(current => ({ ...current, filename: '' }));
     setPreview(null); setAcknowledged(false); setError('');
-    if (!/\.(json|jsonl)$/i.test(file.name)) { setError('Choose a .json or .jsonl file.'); setContent(''); return; }
-    if (file.size > MAX_FILE_BYTES) { setError('File exceeds the 20 MB local import limit.'); setContent(''); return; }
+    if (!/\.(json|jsonl)$/i.test(file.name)) { setError('Choose a .json or .jsonl file.'); return; }
+    if (file.size > MAX_FILE_BYTES) { setError('File exceeds the 20 MB local import limit.'); return; }
+    setChecking(true);
     try { const text = await file.text(); setContent(text); setOptions(current => ({ ...current, filename: file.name })); }
     catch { setError('The selected file could not be read.'); }
+    finally { setChecking(false); }
   }
   async function sample(native = false) {
     setChecking(true); setAcknowledged(false); setError('');
