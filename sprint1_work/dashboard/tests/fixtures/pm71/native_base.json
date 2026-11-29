@@ -1,0 +1,5 @@
+[
+  { "job": { "id": "rec-a", "project_id": "pm71-native", "annotation_status": "approved", "annotation_modified_at": "2026-11-01T09:00:00Z", "metadata": { "collector_id": "member_a" } }, "task": { "data": { "audio_url": "rec-a.wav", "audio_duration": 30 } }, "annotation": { "segments": [ { "start": 0, "end": 5, "text": "សួស្តី hello", "language": "km" } ] } },
+  { "job": { "id": "007", "project_id": "pm71-native", "annotation_status": "submitted", "annotation_modified_at": "2026-11-01T09:00:00Z", "metadata": { "collector_id": "member_a" } }, "task": { "data": { "audio_url": "007.wav", "audio_duration": 45 } }, "annotation": { "segments": [ { "start": 0, "end": 5, "text": "ខ្ញុំ ready", "language": "km" } ] } },
+  { "job": { "id": "rec-c", "project_id": "pm71-native", "annotation_status": "draft", "annotation_modified_at": "2026-11-01T09:00:00Z", "metadata": { "collector_id": "member_a" } }, "task": { "data": { "audio_url": "rec-c.wav", "audio_duration": null } }, "annotation": { "segments": [ { "start": 0, "end": 5, "text": "draft text", "language": "km" } ] } }
+]
