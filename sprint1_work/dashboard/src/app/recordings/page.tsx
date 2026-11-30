@@ -6,7 +6,8 @@ import { ChevronLeft, ChevronRight, Search, X } from 'lucide-react';
 import { Badge, Empty, Hours, PageHeading } from '../../components/UI';
 import { useWorkspace } from '../../context/WorkspaceContext';
 import { filterRecordings, search, sortRecordings } from '../../lib/recordingList';
-import { UNATTRIBUTED, recordIssues, type Recording } from '../../lib/workspace';
+import { teamFollowUp } from '../../lib/teamProgress';
+import { UNATTRIBUTED, contributorMappings, recordIssues, type Recording } from '../../lib/workspace';
 
 const PAGE_SIZE = 25;
 const states = ['draft', 'submitted', 'approved', 'rejected', 'unknown', 'completed', 'cancelled', 'unannotated'];
@@ -66,6 +67,7 @@ function RecordingList() {
   const [selected, setSelected] = useState<string | null>(null);
   const [member, setMember] = useState(params.get('member') ?? '');
   const role = params.get('role') === 'collector' ? 'collector' : 'annotator';
+  const followUp = role === 'annotator' && params.get('scope') === 'follow-up';
   useEffect(() => {
     setIssue(params.get('issue') ?? 'all');
     setMember(params.get('member') ?? '');
@@ -83,23 +85,24 @@ function RecordingList() {
       duration: issue === 'duration' ? 'missing' : undefined,
       missingContributor: issue === 'collector' || issue === 'annotator' ? issue : undefined,
       completion: issue === 'transcript' ? 'incomplete' : undefined,
-      approval: member ? 'approved' : undefined,
+      approval: member && !followUp ? 'approved' : undefined,
     });
-    const mappings = new Map(data.mappings
-      .filter(mapping => mapping.projectKey === data.selectedProject && mapping.role === role)
-      .map(mapping => [mapping.actor, mapping.memberId]));
+    const mappings = contributorMappings(data, data.selectedProject, role);
     const matching = scoped.filter(record => {
       if (state !== 'all' && state !== record.state) return false;
       if (actor && actor !== record.collector && actor !== record.annotator) return false;
       if (issue === 'any' && recordIssues(record).length === 0) return false;
       if (!member) return true;
       const sourceId = role === 'collector' ? record.collector : record.annotator;
-      const mapped = sourceId === null ? undefined : mappings.get(sourceId);
-      return member === UNATTRIBUTED ? mapped === undefined : mapped === member;
+      const mapped = (sourceId === null ? undefined : mappings.get(sourceId)) ?? UNATTRIBUTED;
+      if (member !== mapped) return false;
+      if (!followUp) return true;
+      const flags = teamFollowUp(record, mapped);
+      return flags.awaitingReview || flags.missingEvidence;
     });
     if (sort === 'duration') return sortRecordings(matching, 'duration', 'desc');
     return sortRecordings(matching, sort === 'state' ? 'state' : 'id');
-  }, [records, query, state, issue, actor, sort, member, role, data.mappings, data.selectedProject]);
+  }, [records, query, state, issue, actor, sort, member, role, followUp, data]);
 
   const pageCount = Math.max(1, Math.ceil(results.length / PAGE_SIZE));
   const currentPage = Math.min(page, pageCount);
@@ -147,7 +150,7 @@ function RecordingList() {
             <button type="button" className="text-link" onClick={clear}>Clear filters <X size={14} /></button>
           </div>
           {member && (
-            <p className="active-filter">Approved recordings · {memberLabel ?? 'Unknown member'} · {role}
+            <p className="active-filter">{followUp ? 'Follow-up recordings' : 'Approved recordings'} · {memberLabel ?? 'Unknown member'} · {role}
               <button type="button" onClick={() => setMember('')}>Remove member filter</button>
             </p>
           )}
@@ -175,7 +178,9 @@ function RecordingList() {
                 </tbody>
               </table>
             </div>
-          ) : <div className="no-results"><h2>No matching recordings</h2></div>}
+          ) : <div className="no-results"><h2>No matching recordings</h2>
+            <p className="muted">Clear the active filters to return to all imported recordings.</p>
+          </div>}
           <div className="pagination">
             <span>Page {currentPage} of {pageCount} · {PAGE_SIZE} records per page</span>
             <div>

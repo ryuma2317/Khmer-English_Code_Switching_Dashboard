@@ -275,14 +275,25 @@ export function eligible(record: Recording, basis: TargetBasis) {
 
 export const UNATTRIBUTED = '__unattributed';
 
+export function contributorMappings(workspace: Workspace, projectKey: string, role: CreditBasis) {
+  const members = new Set(workspace.members.map(member => member.id));
+  return new Map(workspace.mappings
+    .filter(mapping => mapping.projectKey === projectKey && mapping.role === role && members.has(mapping.memberId))
+    .map(mapping => [mapping.actor, mapping.memberId]));
+}
+
+export function approvedTarget(workspace: Workspace, projectKey: string, memberId: string): MemberTarget {
+  return workspace.targets.find(target =>
+    target.projectKey === projectKey && target.memberId === memberId && target.basis === 'approved')
+    ?? { memberId, projectKey, basis: 'approved', seconds: APPROVED_TARGET_SECONDS, confirmed: true };
+}
+
 export function contribution(workspace: Workspace, project: string, role: CreditBasis, basis: TargetBasis) {
   const rows = new Map(workspace.members.map(member => [
     member.id, { ...member, count: 0, seconds: 0, unknown: 0 },
   ]));
   const unattributed = { id: UNATTRIBUTED, name: 'Unattributed', count: 0, seconds: 0, unknown: 0 };
-  const mappings = new Map(workspace.mappings
-    .filter(mapping => mapping.projectKey === project && mapping.role === role)
-    .map(mapping => [mapping.actor, mapping.memberId]));
+  const mappings = contributorMappings(workspace, project, role);
 
   for (const record of workspace.recordings) {
     if (record.projectKey !== project || !eligible(record, basis)) continue;

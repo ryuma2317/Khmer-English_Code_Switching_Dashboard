@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { ArrowUpRight, AudioLines, CircleCheck, Clock3, FileText, FileWarning, Upload } from 'lucide-react';
 import { Badge, Empty, PageHeading, Stat, Tip } from '../components/UI';
+import { TeamProgress } from '../components/TeamProgress';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { hours, metrics } from '../lib/workspace';
 
@@ -30,13 +31,15 @@ export default function Overview() {
           </div>
           <div className="stats-grid">
             <Stat label="Imported recordings" value={totals.count} detail="Unique recordings in this project" icon={<AudioLines size={19} />} />
-            <Stat label="Known audio hours" value={hours(totals.seconds)} detail={`${totals.missingDuration} with unknown duration`} icon={<Clock3 size={19} />} />
+            <Stat label="Known audio hours" value={hours(totals.seconds)}
+              detail={`${totals.seconds.toLocaleString()} s measured · ${totals.missingDuration} with unknown duration`} icon={<Clock3 size={19} />} />
             <Stat label="Completed audio hours" value={hours(totals.completedSeconds)}
               detail={`${totals.completed} completed · ${totals.completedUnknown} with unknown duration`} icon={<FileText size={19} />} />
             <Stat label="Approved audio hours" value={hours(totals.approvedSeconds)} accent
               detail={`${totals.approved} with explicit approval`} icon={<CircleCheck size={19} />} />
           </div>
           {project.coverage !== 'complete' && <Tip>These totals describe the imported records. The export does not establish coverage of the whole project.</Tip>}
+          <TeamProgress workspace={data} project={project} />
           <div className="overview-grid">
             <section className="panel">
               <div className="section-title"><h2>Annotation progress</h2></div>

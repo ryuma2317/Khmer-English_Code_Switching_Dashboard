@@ -6,7 +6,7 @@ import { ArrowUpRight, Plus } from 'lucide-react';
 import { Empty, PageHeading, Tip } from '../../components/UI';
 import { useWorkspace } from '../../context/WorkspaceContext';
 import {
-  APPROVED_TARGET_SECONDS, UNATTRIBUTED, contribution, hours,
+  UNATTRIBUTED, approvedTarget, contribution, hours,
   type CreditBasis, type MemberTarget, type ProjectInfo,
 } from '../../lib/workspace';
 
@@ -15,6 +15,7 @@ function TargetEditor({ memberId, memberName, projectKey, target }: {
 }) {
   const { commit, saving, ready } = useWorkspace();
   const [value, setValue] = useState(target?.seconds == null ? '' : String(target.seconds / 3600));
+  const [confirmed, setConfirmed] = useState(target?.confirmed ?? false);
   const [error, setError] = useState('');
 
   function save(event: FormEvent<HTMLFormElement>) {
@@ -28,8 +29,9 @@ function TargetEditor({ memberId, memberName, projectKey, target }: {
     void commit(current => {
       const targets = current.targets.filter(t =>
         t.projectKey !== projectKey || t.memberId !== memberId || t.basis !== 'approved');
-      if (amount !== null) targets.push({
-        memberId, projectKey, basis: 'approved', seconds: amount * 3600, confirmed: true,
+      targets.push({
+        memberId, projectKey, basis: 'approved', seconds: amount === null ? null : amount * 3600,
+        confirmed: amount !== null && confirmed,
       });
       return { ...current, targets };
     }, 'Target saved.');
@@ -40,8 +42,11 @@ function TargetEditor({ memberId, memberName, projectKey, target }: {
       <label className="target-input">
         Target hours
         <input aria-label={`Target hours for ${memberName}`} type="number" min="0" max="1000000"
-          step="any" placeholder="10 (default)" value={value} onChange={event => setValue(event.target.value)} />
+          step="any" placeholder={target ? 'Unset' : '10 (default)'} value={value}
+          onChange={event => { setValue(event.target.value); setConfirmed(false); }} />
       </label>
+      <label className="target-confirmation"><input type="checkbox" checked={confirmed} disabled={!value.trim()}
+        onChange={event => setConfirmed(event.target.checked)} /> Target confirmed</label>
       <button className="button small" disabled={!ready || saving}>Save target</button>
       {error && <span role="alert" className="field-error">{error}</span>}
     </form>
@@ -123,9 +128,9 @@ function ProjectMembers({ project }: { project: ProjectInfo }) {
           {rows.map(row => {
             const unattributed = row.id === UNATTRIBUTED;
             const target = data.targets.find(t => t.memberId === row.id && t.projectKey === project.key && t.basis === 'approved');
-            const targetSeconds = target?.confirmed && target.seconds !== null ? target.seconds : APPROVED_TARGET_SECONDS;
+            const { seconds: targetSeconds, confirmed } = approvedTarget(data, project.key, row.id);
             const showTarget = role === 'annotator' && !unattributed;
-            const percentage = showTarget && targetSeconds > 0 && row.count > row.unknown
+            const percentage = showTarget && confirmed && targetSeconds !== null && targetSeconds > 0 && row.count > row.unknown
               ? row.seconds / targetSeconds * 100 : null;
             return (
               <article className={`member-row ${unattributed ? 'unattributed' : ''}`} key={row.id}>
@@ -143,13 +148,15 @@ function ProjectMembers({ project }: { project: ProjectInfo }) {
                   <strong>{hours(row.seconds)} <small>known h</small></strong>
                   {showTarget && (
                     <>
-                      <span>{targetSeconds / 3600} h target</span>
+                      <span>{targetSeconds === null ? 'Target unset' : `${targetSeconds / 3600} h target${confirmed ? '' : ' · unconfirmed'}`}</span>
                       {percentage === null ? (
-                        <span>{targetSeconds === 0 ? 'Percentage unavailable for a zero target.' : 'No measured approved audio mapped yet.'}</span>
+                        <span>{targetSeconds === 0 ? 'Percentage unavailable for a zero target.'
+                          : !confirmed || targetSeconds === null ? 'Set and confirm a positive target to show progress.'
+                            : 'No measured approved audio mapped yet.'}</span>
                       ) : (
                         <>
                           <progress aria-label={`${row.name} target progress`} max={100} value={Math.min(100, percentage)} />
-                          <span>{percentage.toFixed(1)}% · {hours(Math.max(0, targetSeconds - row.seconds))} h remaining</span>
+                          <span>{percentage.toFixed(1)}% · {hours(Math.max(0, (targetSeconds ?? 0) - row.seconds))} h remaining</span>
                         </>
                       )}
                     </>
