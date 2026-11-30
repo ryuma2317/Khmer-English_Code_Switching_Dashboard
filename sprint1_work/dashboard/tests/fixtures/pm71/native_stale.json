@@ -1,0 +1,3 @@
+[
+  { "job": { "id": "rec-a", "project_id": "pm71-native", "annotation_status": "approved", "annotation_modified_at": "2026-10-30T09:00:00Z", "metadata": { "collector_id": "member_a" } }, "task": { "data": { "audio_url": "rec-a.wav", "audio_duration": 999 } }, "annotation": { "segments": [ { "start": 0, "end": 5, "text": "stale text", "language": "km" } ] } }
+]

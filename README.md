@@ -1,6 +1,6 @@
 # Khmer-English Speech Dataset Progress Dashboard
 
-Sprint 2 delivers native JSON/JSONL and explicit Label Studio compatibility imports, preview/confirm/cancel, validation recovery and atomic browser-local persistence. The Speech Annotation Platform remains responsible for collection, annotation and human approval. The member target is 10 hours of **approved annotated audio**; unknown duration or approval never establishes eligible hours.
+The dashboard imports Speech Annotation Platform and Label Studio exports, summarizes recorded and annotated audio, tracks approved hours by annotation author, and supports Khmer–English recording search. Confirmed imports and settings persist in the browser. The Speech Annotation Platform handles collection, annotation, and reviewer approval.
 
 ## Run
 
@@ -22,6 +22,6 @@ npm run build
 node scripts/verify-sprint2.cjs
 ```
 
-See [integration scope, observed tests and remaining acceptance](docs/SPRINT2_INTEGRATION_AND_VERIFICATION.md). Members, recording search, theme filtering and progress screens remain future work. Representative real-export reconciliation and actual client review are still pending. Teammate ceremony documents are retained with explicit evidence qualifications.
+See the [handover and demo guide](docs/DASHBOARD_HANDOVER.md) and the [dashboard verification commands](sprint1_work/dashboard/README.md#verify). A representative project export and team rehearsal are pending.
 
 The integration branch targets dev. Jira: [Project Management_G4](https://soksambath2317.atlassian.net/jira/software/projects/PM/boards/38).

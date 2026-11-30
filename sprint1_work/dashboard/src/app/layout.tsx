@@ -5,7 +5,7 @@ import ClientProviders from '../components/ClientProviders';
 
 export const metadata: Metadata = {
   title: 'Khmer-English Speech Dataset Progress Dashboard',
-  description: 'Sprint 2 foundation and data persistence for the Khmer-English speech dataset dashboard.',
+  description: 'Review Khmer-English speech annotations, recording coverage and approved member hours.',
 };
 
 export default function RootLayout({

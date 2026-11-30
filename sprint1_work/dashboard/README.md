@@ -1,16 +1,37 @@
-# Sprint 1 dashboard foundation
+# Khmer–English Speech Dataset Dashboard
 
-Next.js/TypeScript/Tailwind project with responsive top navigation and four routes. Overview describes the foundation. Import, Members and Recordings are route placeholders reserved for future sprints.
+Review Speech Annotation Platform or Label Studio exports across Import, Overview,
+Members and Recordings. The dashboard saves confirmed imports, project selection,
+member mappings and target settings in the current browser profile.
+
+## Run locally
 
 ```powershell
 npm ci
+npm run dev
+```
+
+Open the Local URL printed by Next.js. Start with **Import → Preview native example**
+for a synthetic workspace. See the [handover and demo guide](../../docs/DASHBOARD_HANDOVER.md)
+for the full walkthrough and supported export fields.
+
+## Verify
+
+```powershell
 npm test
 npm run typecheck
 npm run lint
 npm run build
-npm run dev
 ```
 
-Open the Local URL printed by Next.js, normally http://localhost:3000. If that port is occupied, Next.js selects another available port. With the server running, `npm run verify:routes` checks the route/navigation foundation on desktop and a 390px mobile viewport using installed Chrome. If necessary, set `$env:BASE_URL = "http://localhost:3002"` to match the server before running the checks. It captures evidence to the ignored `../evidence` folder. The inherited 20 contract tests use the unchanged synthetic fixture.
+With the server running on the selected port and Chrome installed, use a second
+terminal from this folder.
 
-No operational uploader, analytics, target editor, recording search, persistent dataset UI or automatic demo loading is exposed by this Sprint 1 app. The existing contract/parser files remain the previously completed Sprint 1 foundation. Future feature work is outside this publication. Technical documentation is in the repository's `docs` folder.
+```powershell
+$env:BASE_URL = "http://localhost:3000"
+npm run verify:routes
+node scripts/verify-sprint2.cjs
+```
+
+Browser automation uses fresh contexts. It writes screenshots and results to
+`../evidence` and `.tmp/sprint2-browser`. Keep original exports for recovery.
