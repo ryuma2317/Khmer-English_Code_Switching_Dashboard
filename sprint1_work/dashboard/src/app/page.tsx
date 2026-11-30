@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowUpRight, Clock3, FileWarning, Upload } from 'lucide-react';
+import { ArrowUpRight, AudioLines, CircleCheck, Clock3, FileText, FileWarning, Upload } from 'lucide-react';
 import { Badge, Empty, PageHeading, Stat, Tip } from '../components/UI';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { hours, metrics } from '../lib/workspace';
@@ -19,7 +19,7 @@ export default function Overview() {
   ];
   return (
     <>
-      <PageHeading eyebrow="PROJECT SNAPSHOT" title="Dataset overview"
+      <PageHeading title="Dataset overview"
         description="Review recording counts, measured audio and annotation progress."
         action={<Link href="/import" className="button primary"><Upload size={16} /> Import snapshot</Link>} />
       {loading ? <p role="status">Loading overview…</p> : !project ? <Empty /> : (
@@ -29,12 +29,12 @@ export default function Overview() {
             {project.lastImport && <span className="muted">Last import {new Date(project.lastImport).toLocaleString()}</span>}
           </div>
           <div className="stats-grid">
-            <Stat label="Imported recordings" value={totals.count} detail="Unique recordings in this project" />
-            <Stat label="Known audio hours" value={hours(totals.seconds)} detail={`${totals.missingDuration} recordings with unknown duration`} />
+            <Stat label="Imported recordings" value={totals.count} detail="Unique recordings in this project" icon={<AudioLines size={19} />} />
+            <Stat label="Known audio hours" value={hours(totals.seconds)} detail={`${totals.missingDuration} with unknown duration`} icon={<Clock3 size={19} />} />
             <Stat label="Completed audio hours" value={hours(totals.completedSeconds)}
-              detail={`${totals.completed} completed · ${totals.completedUnknown} with unknown duration`} />
+              detail={`${totals.completed} completed · ${totals.completedUnknown} with unknown duration`} icon={<FileText size={19} />} />
             <Stat label="Approved audio hours" value={hours(totals.approvedSeconds)} accent
-              detail={`${totals.approved} recordings with explicit approval`} />
+              detail={`${totals.approved} with explicit approval`} icon={<CircleCheck size={19} />} />
           </div>
           {project.coverage !== 'complete' && <Tip>These totals describe the imported records. The export does not establish coverage of the whole project.</Tip>}
           <div className="overview-grid">
@@ -52,7 +52,7 @@ export default function Overview() {
               </div>
               {attention.map(({ issue, label, count, icon: Icon }) => (
                 <Link className="attention-row" href={`/recordings?issue=${issue}`} key={issue}>
-                  <span className="attention-symbol teal"><Icon size={18} /></span>
+                  <span className="attention-symbol"><Icon size={18} /></span>
                   <strong>{label}</strong><b>{count}</b><ArrowUpRight size={16} />
                 </Link>
               ))}

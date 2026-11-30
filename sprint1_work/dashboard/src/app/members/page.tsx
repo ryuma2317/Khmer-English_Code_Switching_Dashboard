@@ -212,7 +212,7 @@ export default function MembersPage() {
   const project = data.projects.find(item => item.key === data.selectedProject);
   return (
     <>
-      <PageHeading eyebrow="CONTRIBUTIONS" title="Member progress"
+      <PageHeading title="Member progress"
         description="Map source identities and track approved annotation hours." />
       {loading ? <p role="status">Loading member contributions…</p>
         : project ? <ProjectMembers key={project.key} project={project} /> : <Empty />}

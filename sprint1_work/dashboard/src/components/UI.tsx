@@ -5,11 +5,18 @@ import Link from 'next/link';
 import { ArrowUpRight, Database, Info } from 'lucide-react';
 import { hours } from '../lib/workspace';
 
-export function PageHeading({ eyebrow, title, description, action }: { eyebrow: string; title: string; description: string; action?: ReactNode }) {
-  return <div className="page-heading"><div><div className="eyebrow">{eyebrow}</div><h1>{title}</h1><p>{description}</p></div>{action}</div>;
+export function PageHeading({ title, description, action }: { title: string; description: string; action?: ReactNode }) {
+  return <div className="page-heading"><div><h1>{title}</h1><p>{description}</p></div>{action}</div>;
 }
-export function Stat({ label, value, detail, accent = false }: { label: string; value: ReactNode; detail: string; accent?: boolean }) {
-  return <article className={`stat ${accent ? 'stat-accent' : ''}`}><p>{label}</p><strong>{value}</strong><span>{detail}</span></article>;
+export function Stat({ label, value, detail, accent = false, icon }: {
+  label: string; value: ReactNode; detail: string; accent?: boolean; icon?: ReactNode;
+}) {
+  return (
+    <article className={`stat ${accent ? 'stat-accent' : ''}`}>
+      {icon && <span className="stat-icon" aria-hidden="true">{icon}</span>}
+      <p>{label}</p><strong>{value}</strong><span>{detail}</span>
+    </article>
+  );
 }
 export function Empty({ title = 'Your workspace starts here', children }: { title?: string; children?: ReactNode }) {
   return <section className="empty"><div className="empty-icon"><Database size={28}/></div><h2>{title}</h2><p>{children ?? 'Preview an export to begin tracking recordings, contributions and the work that remains.'}</p><Link className="button primary" href="/import">Import a snapshot <ArrowUpRight size={16}/></Link></section>;

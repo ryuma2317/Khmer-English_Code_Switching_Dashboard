@@ -114,7 +114,7 @@ function RecordingList() {
 
   return (
     <>
-      <PageHeading eyebrow="SOURCE RECORDS" title="Recording list"
+      <PageHeading title="Recording list"
         description="Search Khmer–English transcripts and inspect the imported data." />
       {loading ? <p role="status">Loading recordings…</p> : !data.selectedProject ? <Empty /> : (
         <section className="panel recordings-panel">
