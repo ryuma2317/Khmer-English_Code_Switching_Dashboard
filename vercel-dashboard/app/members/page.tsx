@@ -6,7 +6,7 @@ import { ArrowUpRight, Plus } from 'lucide-react';
 import { Empty, PageHeading, Tip } from '../../components/UI';
 import { useWorkspace } from '../../context/WorkspaceContext';
 import {
-  UNATTRIBUTED, approvedTarget, contribution, hours,
+  UNATTRIBUTED, approvedTarget, contribution, formatDuration,
   type CreditBasis, type MemberTarget, type ProjectInfo,
 } from '../../lib/workspace';
 
@@ -145,10 +145,10 @@ function ProjectMembers({ project }: { project: ProjectInfo }) {
                   </div>
                 </div>
                 <div className="member-hours">
-                  <strong>{hours(row.seconds)} <small>known h</small></strong>
+                  <strong>{formatDuration(row.seconds)} <small>known</small></strong>
                   {showTarget && (
                     <>
-                      <span>{targetSeconds === null ? 'Target unset' : `${targetSeconds / 3600} h target${confirmed ? '' : ' · unconfirmed'}`}</span>
+                      <span>{targetSeconds === null ? 'Target unset' : `${formatDuration(targetSeconds)} target${confirmed ? '' : ' · unconfirmed'}`}</span>
                       {percentage === null ? (
                         <span>{targetSeconds === 0 ? 'Percentage unavailable for a zero target.'
                           : !confirmed || targetSeconds === null ? 'Set and confirm a positive target to show progress.'
@@ -156,7 +156,7 @@ function ProjectMembers({ project }: { project: ProjectInfo }) {
                       ) : (
                         <>
                           <progress aria-label={`${row.name} target progress`} max={100} value={Math.min(100, percentage)} />
-                          <span>{percentage.toFixed(1)}% · {hours(Math.max(0, (targetSeconds ?? 0) - row.seconds))} h remaining</span>
+                          <span>{percentage.toFixed(1)}% · {formatDuration(Math.max(0, (targetSeconds ?? 0) - row.seconds))} remaining</span>
                         </>
                       )}
                     </>
@@ -167,7 +167,7 @@ function ProjectMembers({ project }: { project: ProjectInfo }) {
             );
           })}
         </div>
-        <p className="reconciliation">Total known approved audio across these groups <strong>{hours(eligibleSeconds)} h</strong></p>
+        <p className="reconciliation">Total known approved audio across these groups <strong>{formatDuration(eligibleSeconds)}</strong></p>
       </section>
       {canWrite && <div className="two-column">
         <section className="panel">

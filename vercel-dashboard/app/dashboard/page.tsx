@@ -6,7 +6,7 @@ import { Badge, Empty, PageHeading, Stat, Tip } from '@/components/UI';
 import { TeamProgress } from '@/components/TeamProgress';
 import { VoiceSummary } from '@/components/VoiceWorkspace';
 import { useWorkspace } from '@/context/WorkspaceContext';
-import { contributorMappings, hours, metrics } from '@/lib/workspace';
+import { contributorMappings, formatDuration, metrics } from '@/lib/workspace';
 
 export default function Overview() {
   const { data, loading, shared, teamId, ready, canWrite } = useWorkspace();
@@ -44,11 +44,11 @@ export default function Overview() {
           </div>
           <div className="stats-grid">
             <Stat label="Imported recordings" value={totals.count} detail="Unique recordings in this project" icon={<AudioLines size={19} />} />
-            <Stat label="Known audio hours" value={hours(totals.seconds)}
+            <Stat label="Known audio time" value={formatDuration(totals.seconds)}
               detail={`${totals.seconds.toLocaleString()} s measured · ${totals.missingDuration} with unknown duration`} icon={<Clock3 size={19} />} />
-            <Stat label="Completed audio hours" value={hours(totals.completedSeconds)}
+            <Stat label="Completed audio time" value={formatDuration(totals.completedSeconds)}
               detail={`${totals.completed} completed · ${totals.completedUnknown} with unknown duration`} icon={<FileText size={19} />} />
-            <Stat label="Approved audio hours" value={hours(totals.approvedSeconds)} accent
+            <Stat label="Approved audio time" value={formatDuration(totals.approvedSeconds)} accent
               detail={`${totals.approved} with explicit approval`} icon={<CircleCheck size={19} />} />
           </div>
           {project.coverage !== 'complete' && <Tip>These totals describe the imported records. The export does not establish coverage of the whole project.</Tip>}

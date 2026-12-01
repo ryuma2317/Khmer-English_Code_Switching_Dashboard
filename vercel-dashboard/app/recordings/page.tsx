@@ -1,9 +1,9 @@
 'use client';
 
-import { Fragment, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { ChevronLeft, ChevronRight, Search, X } from 'lucide-react';
-import { Badge, Empty, Hours, PageHeading } from '../../components/UI';
+import { Badge, Empty, Duration, PageHeading } from '../../components/UI';
 import { useWorkspace } from '../../context/WorkspaceContext';
 import { filterRecordings, search, sortRecordings } from '../../lib/recordingList';
 import { teamFollowUp } from '../../lib/teamProgress';
@@ -21,7 +21,7 @@ function RecordDetail({ record, onClose }: { record: Recording; onClose: () => v
   }, []);
 
   const fields = [
-    ['Duration', <Fragment key="duration"><Hours seconds={record.seconds} />{record.seconds !== null && ` · ${record.seconds} s`}</Fragment>],
+    ['Duration', <Duration seconds={record.seconds} />],
     ['Annotation state', <Badge key="state" value={record.state} />],
     ['Collector', record.collector ?? 'Unknown'],
     ['Annotation author', record.annotator ?? 'Unknown'],
@@ -169,7 +169,7 @@ function RecordingList() {
                     return (
                       <tr key={record.key}>
                         <td><strong className="task-id">{record.taskId}</strong></td>
-                        <td><Hours seconds={record.seconds} /></td>
+                        <td><Duration seconds={record.seconds} /></td>
                         <td>{record.collector ?? 'Unknown'}</td>
                         <td><Badge value={record.state} /></td>
                         <td>{issueCount > 0 ? <span className="attention-count">{issueCount} flags</span> : 'Clear'}</td>

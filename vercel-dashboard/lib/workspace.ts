@@ -269,6 +269,16 @@ export function metrics(records: Recording[]) {
 
 export const hours = (value: number) => (value / 3600).toFixed(4);
 
+export function formatDuration(seconds: number): string {
+  const total = Math.round(seconds);
+  const wholeHours = Math.floor(total / 3600);
+  const minutes = Math.floor(total / 60) % 60;
+  const remainder = total % 60;
+  if (wholeHours > 0) return `${wholeHours}h ${minutes}m ${remainder}s`;
+  if (minutes > 0) return `${minutes}m ${remainder}s`;
+  return `${remainder}s`;
+}
+
 export function eligible(record: Recording, basis: TargetBasis) {
   return basis === 'collected' || (basis === 'completed' ? record.completed : record.approved);
 }
