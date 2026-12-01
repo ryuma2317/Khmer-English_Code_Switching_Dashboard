@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import SprintNavigation from '../components/SprintNavigation';
-import ClientProviders from '../components/ClientProviders';
+import ClientProviders, { DashboardContent } from '../components/ClientProviders';
 
 export const metadata: Metadata = {
   title: 'Khmer-English Speech Dataset Progress Dashboard',
-  description: 'Sprint 2 foundation and data persistence for the Khmer-English speech dataset dashboard.',
+  description: 'Review Khmer-English speech annotations, recording coverage and approved member hours.',
 };
 
 export default function RootLayout({
@@ -15,12 +15,12 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body className="bg-slate-50 min-h-screen text-slate-900 antialiased">
+      <body>
         <ClientProviders>
-          <SprintNavigation />
-          <main className="foundation-main">
-            {children}
-          </main>
+          <div className="dashboard-shell">
+            <SprintNavigation />
+            <DashboardContent>{children}</DashboardContent>
+          </div>
         </ClientProviders>
       </body>
     </html>

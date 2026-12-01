@@ -151,11 +151,16 @@ function compare(incoming: Recording, stored: Recording): 'unchanged' | 'updated
   return 'conflict';
 }
 
-function retainEvidence(incoming: Recording, previous: Recording): Recording {
+function retainEvidence(selected: Recording, alternate: Recording, includeAlternateAnnotations = false): Recording {
+  const chosen = canonical(selected.raw);
+  const history = new Map([...selected.history, ...alternate.history, alternate.raw].map(raw => [canonical(raw), raw]));
+  history.delete(chosen);
   return {
-    ...incoming,
-    history: [...new Map([...previous.history, previous.raw, ...incoming.history].map(raw => [canonical(raw), raw])).values()],
-    annotations: [...new Map([...previous.annotations, ...incoming.annotations].map(annotation => [canonical(annotation), annotation])).values()],
+    ...selected,
+    history: [...history.values()],
+    annotations: includeAlternateAnnotations
+      ? [...new Map([...alternate.annotations, ...selected.annotations].map(annotation => [canonical(annotation), annotation])).values()]
+      : selected.annotations,
   };
 }
 
@@ -205,8 +210,10 @@ export function previewImport(content: string, options: ImportOptions, workspace
       if (previous) {
         batch.duplicates++;
         const choice = compare(record, previous);
-        batch.issues.push(`Row ${index + 1}, task ${record.taskId}: duplicate; ${choice === 'updated' ? 'newer source selected' : 'first source retained (' + choice + ')'}.`);
-        if (choice === 'updated') unique.set(record.key, retainEvidence(record, previous));
+        const position = sourceLines.length ? `Line ${sourceLines[index]}` : `Row ${index + 1}`;
+        batch.issues.push(`${position}, task ${record.taskId}: duplicate; ${choice === 'updated' ? 'newer source selected' : 'first source retained (' + choice + ')'}.`);
+        if (choice === 'updated') unique.set(record.key, retainEvidence(record, previous, true));
+        else if (choice !== 'unchanged') unique.set(record.key, retainEvidence(previous, record));
       } else unique.set(record.key, record);
     } catch (error) {
       batch.rejected++;
@@ -223,7 +230,14 @@ export function previewImport(content: string, options: ImportOptions, workspace
   for (const record of records) {
     const previous = existing.get(record.key);
     if (!previous) batch.added++;
-    else { const choice = compare(record, previous); if (choice === 'conflict') batch.conflicts++; else batch[choice]++; if (choice === 'stale' || choice === 'conflict') batch.issues.push(`Task ${record.taskId}: ${choice}; stored evidence retained. ${choice === 'conflict' ? 'A verified newer source timestamp is required.' : ''}`); }
+    else {
+      const choice = compare(record, previous);
+      if (choice === 'conflict') batch.conflicts++;
+      else batch[choice]++;
+      if (choice === 'stale' || choice === 'conflict') {
+        batch.issues.push(`Task ${record.taskId}: ${choice}; saved version remains selected and incoming source is kept as evidence.`);
+      }
+    }
   }
   if (!records.length) errors.push('No supported rows. Fix the reported issues before importing.');
   return { ok: errors.length === 0, records, projects, batch, errors };
@@ -235,8 +249,13 @@ export function applyPreview(workspace: Workspace, preview: Preview): Workspace 
   const records = new Map(workspace.recordings.map(record => [record.key, record]));
   for (const incoming of preview.records) {
     const previous = records.get(incoming.key);
-    if (!previous) records.set(incoming.key, incoming);
-    else if (compare(incoming, previous) === 'updated') records.set(incoming.key, retainEvidence(incoming, previous));
+    if (!previous) {
+      records.set(incoming.key, incoming);
+      continue;
+    }
+    const choice = compare(incoming, previous);
+    if (choice === 'updated') records.set(incoming.key, retainEvidence(incoming, previous, true));
+    else if (choice !== 'unchanged' || incoming.history.length) records.set(incoming.key, retainEvidence(previous, incoming));
   }
   const projects = new Map(workspace.projects.map(project => [project.key, project]));
   for (const project of preview.projects) projects.set(project.key, { ...project, lastImport: preview.batch.at });
@@ -249,3 +268,41 @@ export function metrics(records: Recording[]) {
 }
 
 export const hours = (value: number) => (value / 3600).toFixed(4);
+
+export function eligible(record: Recording, basis: TargetBasis) {
+  return basis === 'collected' || (basis === 'completed' ? record.completed : record.approved);
+}
+
+export const UNATTRIBUTED = '__unattributed';
+
+export function contributorMappings(workspace: Workspace, projectKey: string, role: CreditBasis) {
+  const members = new Set(workspace.members.map(member => member.id));
+  return new Map(workspace.mappings
+    .filter(mapping => mapping.projectKey === projectKey && mapping.role === role && members.has(mapping.memberId))
+    .map(mapping => [mapping.actor, mapping.memberId]));
+}
+
+export function approvedTarget(workspace: Workspace, projectKey: string, memberId: string): MemberTarget {
+  return workspace.targets.find(target =>
+    target.projectKey === projectKey && target.memberId === memberId && target.basis === 'approved')
+    ?? { memberId, projectKey, basis: 'approved', seconds: APPROVED_TARGET_SECONDS, confirmed: true };
+}
+
+export function contribution(workspace: Workspace, project: string, role: CreditBasis, basis: TargetBasis) {
+  const rows = new Map(workspace.members.map(member => [
+    member.id, { ...member, count: 0, seconds: 0, unknown: 0 },
+  ]));
+  const unattributed = { id: UNATTRIBUTED, name: 'Unattributed', count: 0, seconds: 0, unknown: 0 };
+  const mappings = contributorMappings(workspace, project, role);
+
+  for (const record of workspace.recordings) {
+    if (record.projectKey !== project || !eligible(record, basis)) continue;
+    const actor = role === 'collector' ? record.collector : record.annotator;
+    const memberId = actor === null ? undefined : mappings.get(actor);
+    const row = (memberId === undefined ? undefined : rows.get(memberId)) ?? unattributed;
+    row.count++;
+    row.seconds += record.seconds ?? 0;
+    if (record.seconds === null) row.unknown++;
+  }
+  return [...rows.values(), unattributed];
+}
