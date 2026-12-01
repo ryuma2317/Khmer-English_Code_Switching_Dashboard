@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { createBrowserClient } from '@supabase/ssr';
 import { AudioLines, Eye, EyeOff, LockKeyhole } from 'lucide-react';
 import { PublicDemoLink } from '@/components/SiteFrame';
@@ -19,6 +19,8 @@ const content = {
 export function AccountForm({ mode, enabled, changed }: {
   mode: AccountMode; enabled: boolean; changed: boolean;
 }) {
+  const [ready, setReady] = useState(false);
+  useEffect(() => { setReady(true); }, []);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState(changed ? 'Password updated. Sign in with your new password.' : '');
@@ -91,7 +93,7 @@ export function AccountForm({ mode, enabled, changed }: {
         </p>}
         {notice && <p role="status" className="account-message">{notice}</p>}
         {error && <p role="alert" className="account-message error">{error}</p>}
-        <form className="account-form" onSubmit={submit}>
+        <form className="account-form" method="post" onSubmit={submit}>
           {creating && <label>Your name<input name="name" autoComplete="name" required maxLength={80} /></label>}
           {!changing && <label>Email address<input name="email" type="email" autoComplete="email" required maxLength={254} /></label>}
           {!recovering && <label>{changing ? 'New password' : 'Password'}
@@ -105,7 +107,7 @@ export function AccountForm({ mode, enabled, changed }: {
           {(creating || changing) && <label>Confirm password<input name="repeat" type={visible ? 'text' : 'password'}
             required minLength={12} autoComplete="new-password" /></label>}
           {authenticating && <Link className="text-link" href="/account/forgot-password">Forgot password?</Link>}
-          <button type="submit" className="button primary" disabled={busy || !enabled}>{busy ? 'Please wait…' : copy.button}</button>
+          <button type="submit" className="button primary" disabled={busy || !enabled || !ready}>{busy ? 'Please wait…' : copy.button}</button>
         </form>
         <p className="account-links">
           {authenticating ? <>New to Corpus? <Link href="/account/signup">Create an account</Link></>
