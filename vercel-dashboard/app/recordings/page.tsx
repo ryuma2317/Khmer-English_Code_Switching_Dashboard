@@ -46,6 +46,9 @@ function RecordDetail({ record, onClose }: { record: Recording; onClose: () => v
       <h3>Audio reference</h3>
       <p className="audio-reference">{record.audio || 'Unavailable'}</p>
       <h3>Transcript</h3>
+      {record.transcript.trim() && !record.completed && (
+        <p className="helper">Transcript text is saved. Completion evidence is missing or insufficient.</p>
+      )}
       <p className="transcript">{record.transcript || 'No transcript is available.'}</p>
       {issues.length > 0 && <ul className="issue-list">{issues.map(issue => <li key={issue}>{issue}</li>)}</ul>}
       <details><summary>Selected source</summary><pre>{JSON.stringify(record.raw, null, 2)}</pre></details>

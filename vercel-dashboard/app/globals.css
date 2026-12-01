@@ -288,6 +288,9 @@ summary { font-size: 14px; font-weight: 650; }
 .team-item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 .team-item .actions { margin-top: 0; }
 .team-settings { flex-basis: 100%; padding: 14px; border-radius: 10px; background: var(--canvas); }
+.section-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.workspace-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 12px 24px; padding-inline-start: 22px; margin: 0; }
+.workspace-steps li > span { display: block; color: var(--muted); margin-top: 4px; }
 
 .public-shell { min-height: 100vh; display: flex; flex-direction: column; }
 .public-header, .public-main, .public-footer { width: min(1180px, 100%); margin-inline: auto; padding-inline: var(--gutter); }

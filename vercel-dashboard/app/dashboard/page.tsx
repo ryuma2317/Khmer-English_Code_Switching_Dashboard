@@ -5,17 +5,19 @@ import { ArrowUpRight, AudioLines, CircleCheck, Clock3, FileText, FileWarning, U
 import { Badge, Empty, PageHeading, Stat, Tip } from '@/components/UI';
 import { TeamProgress } from '@/components/TeamProgress';
 import { useWorkspace } from '@/context/WorkspaceContext';
-import { hours, metrics } from '@/lib/workspace';
+import { contributorMappings, hours, metrics } from '@/lib/workspace';
 
 export default function Overview() {
   const { data, loading, shared, canWrite } = useWorkspace();
   const project = data.projects.find(item => item.key === data.selectedProject);
   const records = data.recordings.filter(record => record.projectKey === data.selectedProject);
   const totals = metrics(records);
+  const savedUnverified = records.filter(record => record.transcript.trim() && !record.completed).length;
+  const showSetup = shared && canWrite && (!project || contributorMappings(data, project.key, 'annotator').size === 0);
   const batches = data.batches.filter(batch => batch.projectKeys.includes(data.selectedProject)).slice(-4).reverse();
   const attention = [
     { issue: 'duration', label: 'Missing duration', count: totals.missingDuration, icon: Clock3 },
-    { issue: 'transcript', label: 'Needs a completed transcript', count: totals.needsTranscript, icon: FileWarning },
+    { issue: 'transcript', label: 'Completion unverified', count: totals.needsTranscript, icon: FileWarning },
     { issue: 'collector', label: 'Missing collector', count: records.filter(record => !record.collector?.trim()).length, icon: FileWarning },
   ];
   return (
@@ -23,6 +25,15 @@ export default function Overview() {
       <PageHeading title="Dataset overview"
         description="Review recording counts, measured audio and annotation progress."
         action={(!shared || canWrite) && <Link href="/import" className="button primary"><Upload size={16} /> Import snapshot</Link>} />
+      {showSetup && <section className="panel" aria-labelledby="team-setup">
+        <div className="section-title"><h2 id="team-setup">Set up your team workspace</h2></div>
+        <ol className="workspace-steps">
+          <li><Link className="text-link" href="/teams">Invite a teammate</Link><span>Open Manage members in Teams and enter their email.</span></li>
+          <li><Link className="text-link" href="/import">Import an annotation export</Link><span>Preview the records and confirm the import.</span></li>
+          <li>{project ? <Link className="text-link" href="/members#map-contributor">Map annotation authors</Link> : <strong>Map annotation authors</strong>}
+            <span>Connect each author ID in the export to a team member.</span></li>
+        </ol>
+      </section>}
       {loading ? <p role="status">Loading overview…</p> : !project ? <Empty /> : (
         <>
           <div className="snapshot-strip">
@@ -43,7 +54,8 @@ export default function Overview() {
           <div className="overview-grid">
             <section className="panel">
               <div className="section-title"><h2>Annotation progress</h2></div>
-              <p>{totals.completed} of {totals.count} imported recordings have completed transcripts.</p>
+              <p>{totals.completed} of {totals.count} imported recordings have verified completion.</p>
+              {savedUnverified > 0 && <p className="helper">{savedUnverified} with saved transcript text still need completion evidence.</p>}
               <progress aria-label="Completed transcripts" max={Math.max(1, totals.count)} value={totals.completed} />
               <p className="helper">Hours exclude unknown durations. Approval requires explicit record-level evidence.</p>
               <Link href="/members" className="text-link">View member progress <ArrowUpRight size={16} /></Link>
