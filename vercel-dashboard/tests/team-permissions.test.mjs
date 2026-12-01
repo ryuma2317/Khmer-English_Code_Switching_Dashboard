@@ -20,6 +20,8 @@ test('team access follows invitation, membership, and snapshot revision rules', 
     await db.exec(await readFile(new URL('../supabase/migrations/20261201000000_corpus_teams.sql', import.meta.url), 'utf8'));
     await db.exec(await readFile(new URL('../supabase/migrations/20261201074935_corpus_voice_projects.sql', import.meta.url), 'utf8'));
     await db.exec(await readFile(new URL('../supabase/migrations/20261201083042_corpus_project_annotations.sql', import.meta.url), 'utf8'));
+    await db.exec("insert into corpus_teams(name) values ('Existing Team'), (' existing team ')");
+    await db.exec(await readFile(new URL('../supabase/migrations/20261201154536_corpus_team_name_uniqueness.sql', import.meta.url), 'utf8'));
     const lead = '10000000-0000-0000-0000-000000000001';
     const member = '10000000-0000-0000-0000-000000000002';
     const outsider = '10000000-0000-0000-0000-000000000003';
@@ -32,6 +34,17 @@ test('team access follows invitation, membership, and snapshot revision rules', 
     }
 
     const team = await value('select corpus_create_team_with_project($1,$2,$3,$4,$5)', [lead, 'lead@example.com', 'Lead', 'Corpus', 'Voices']);
+    const createTeam = (name, projectName = 'Voices') =>
+      value('select corpus_create_team_with_project($1,$2,$3,$4,$5)', [lead, 'lead@example.com', 'Lead', name, projectName]);
+    await assert.rejects(createTeam(' cOrPuS '), /duplicate key/);
+    assert.equal((await db.query("select count(*)::int as total from corpus_teams where lower(btrim(name)) = 'existing team'")).rows[0].total, 2);
+    await assert.rejects(createTeam('EXISTING TEAM'), /duplicate key/);
+    await db.exec("delete from corpus_teams where name = 'Existing Team'");
+    await assert.rejects(createTeam(' Existing Team '), /duplicate key/);
+    await db.exec("update corpus_teams set name = 'Former team' where name = ' existing team '");
+    assert.ok(await createTeam('Existing Team'));
+    await assert.rejects(value('select corpus_add_voice_project($1,$2,$3)', [team, lead, ' vOiCeS ']), /duplicate key/);
+    assert.ok(await createTeam('Second team', 'VOICES'));
     const read = (actor) => value('select corpus_read_team($1,$2)', [team, actor]);
     const accept = (actor, email) => value('select corpus_accept_invite($1,$2,$3,$4)', [team, actor, email, 'Member']);
     const save = (actor, revision) => value('select corpus_save_team($1,$2,$3,$4)', [team, actor, revision, { projects: [] }]);

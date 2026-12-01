@@ -101,6 +101,7 @@ export async function POST(request: Request) {
     const project = typeof body.project === 'string' ? body.project.trim() : name;
     if (!project || project.length > 80) return fail('Enter a recording project name of up to 80 characters.', 400);
     const result = await db.rpc('corpus_create_team_with_project', { ...identity, p_name: name, p_project: project });
+    if (result.error?.code === '23505') return fail('A team already uses that name. Choose a different team name.', 409);
     return result.error ? fail('The team could not be created.', 503) : json({ id: result.data }, 201);
   }
   const id = typeof body.team === 'string' ? body.team : '';

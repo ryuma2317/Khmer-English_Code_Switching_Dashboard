@@ -56,8 +56,10 @@ export function AccountForm({ mode, enabled, changed }: {
         const { error: problem } = await auth.signUp({
           email, password, options: { data: { display_name: name }, emailRedirectTo: callback.href },
         });
-        if (problem) throw new Error('Account creation could not be completed. Check the form and try again.');
-        setNotice('Check your email for a confirmation link, then return to sign in.');
+        if (problem && !['user_already_exists', 'email_exists'].includes(problem.code ?? '')) {
+          throw new Error('Account creation could not be completed. Check the form and try again.');
+        }
+        setNotice('If you can sign up with this email, check your inbox for a confirmation link. If you already have an account, sign in or reset your password.');
       } else if (recovering) {
         callback.searchParams.set('flow', 'recovery');
         const { error: problem } = await auth.resetPasswordForEmail(email, { redirectTo: callback.href });
