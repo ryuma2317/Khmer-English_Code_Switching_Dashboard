@@ -3,7 +3,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import Link from 'next/link';
 import { ArrowUpRight, Database, Info } from 'lucide-react';
-import { hours } from '../lib/workspace';
+import { formatDuration } from '../lib/workspace';
 import { useWorkspace } from '../context/WorkspaceContext';
 
 export function PageHeading({ title, description, action }: { title: string; description: string; action?: ReactNode }) {
@@ -29,7 +29,9 @@ export function Empty({ title = 'Your workspace starts here', children }: { titl
   return <section className="empty"><div className="empty-icon"><Database size={28}/></div><h2>{title}</h2><p>{children ?? 'Preview an export to begin tracking recordings, contributions and the work that remains.'}</p><Link className="button primary" href="/import">Import a snapshot <ArrowUpRight size={16}/></Link></section>;
 }
 export function Tip({ children }: { children: ReactNode }) { return <div className="tip"><Info size={17}/><div>{children}</div></div>; }
-export function Hours({ seconds }: { seconds: number | null }) { return seconds === null ? <span className="muted">Unknown</span> : <span className="numeric">{hours(seconds)} <span className="muted">h</span></span>; }
+export function Duration({ seconds }: { seconds: number | null }) {
+  return seconds === null ? <span className="muted">Unknown</span> : <span className="numeric">{formatDuration(seconds)}</span>;
+}
 export function Badge({ value }: { value: string }) { return <span className={`badge ${['completed', 'approved', 'complete'].includes(value) ? 'good' : ['cancelled', 'rejected', 'unknown', 'partial', 'approved-only'].includes(value) ? 'warn' : ''}`}>{value.replaceAll('-', ' ').replaceAll('_', ' ')}</span>; }
 export function ConfirmDialog({ title, children, onCancel, onConfirm, disabled = false }: { title: string; children: ReactNode; onCancel: () => void; onConfirm: () => void; disabled?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);

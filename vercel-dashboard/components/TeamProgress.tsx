@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { ArrowUpRight, Download, Users } from 'lucide-react';
 import { remainingLabel, teamProgress, teamProgressCsv } from '../lib/teamProgress';
-import { hours, type ProjectInfo, type Workspace } from '../lib/workspace';
+import { formatDuration, type ProjectInfo, type Workspace } from '../lib/workspace';
 
 export function TeamProgress({ workspace, project, memberView = false }: {
   workspace: Workspace; project: ProjectInfo; memberView?: boolean;
@@ -46,7 +46,7 @@ export function TeamProgress({ workspace, project, memberView = false }: {
                   <span className="muted">{row.count} approved {row.count === 1 ? 'recording' : 'recordings'}</span>
                 </div>
                 <dl className="team-hours">
-                  <div><dt>Known approved</dt><dd>{hours(row.seconds)} h</dd></div>
+                  <div><dt>Known approved</dt><dd>{formatDuration(row.seconds)}</dd></div>
                   <div>
                     <dt>Remaining</dt>
                     <dd>{remainingLabel(row)}</dd>

@@ -1,4 +1,4 @@
-import { approvedTarget, contribution, contributorMappings, hours, UNATTRIBUTED, type ProjectInfo, type Recording, type Workspace } from './workspace';
+import { approvedTarget, contribution, contributorMappings, formatDuration, hours, UNATTRIBUTED, type ProjectInfo, type Recording, type Workspace } from './workspace';
 
 export function teamFollowUp(record: Recording, memberId: string) {
   const awaitingReview = record.state === 'submitted';
@@ -41,7 +41,7 @@ export function remainingLabel(row: ReturnType<typeof teamProgress>[number]) {
   if (row.target?.seconds == null) return 'Target unset';
   if (!row.target.confirmed) return 'Target unconfirmed';
   if (row.target.seconds === 0) return 'Zero target';
-  return row.remaining === null ? 'Unavailable' : `${hours(row.remaining)} h`;
+  return row.remaining === null ? 'Unavailable' : formatDuration(row.remaining);
 }
 
 export function teamProgressCsv(
