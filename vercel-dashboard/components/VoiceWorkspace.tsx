@@ -114,7 +114,7 @@ export function VoiceSummary({ team }: { team: string }) {
         <Stat icon={<FileText size={19} />} label="Submitted transcripts" value={totals.count.toLocaleString()}
           detail={lead ? `${active} of ${voice.members.length} members have submitted work` : 'Unique records in this project'} />
         <Stat icon={<AudioLines size={19} />} label="Uploaded audio time" value={formatDuration(project.recorded_seconds)}
-          detail={`${project.count} uploaded · ${project.untimed_recordings} without a duration`} />
+          detail={`${project.count} uploaded${project.untimed_recordings ? ` · ${project.untimed_recordings} without a duration` : ''}`} />
       </div>
       <SubmissionProgress totals={mine} label={lead ? 'My annotation progress' : 'My progress toward 10 hours'} />
     </section>
@@ -149,7 +149,7 @@ export function VoiceSummary({ team }: { team: string }) {
         })}
       </ul>
     </section>}
-    {recent.length > 0 && <section className="panel" aria-labelledby="recent-audio">
+    {recent.length > 0 && <section className="panel recent-audio-panel" aria-labelledby="recent-audio">
       <div className="section-title"><h2 id="recent-audio">Recent audio uploads</h2>
         <Link className="text-link" href={`/uploads?project=${encodeURIComponent(project.id)}`}>View project uploads</Link>
       </div>
