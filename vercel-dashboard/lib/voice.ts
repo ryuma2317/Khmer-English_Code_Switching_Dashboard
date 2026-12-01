@@ -14,13 +14,22 @@ export function voiceMime(filename: string) {
   return Object.hasOwn(voiceFormats, extension) ? voiceFormats[extension as keyof typeof voiceFormats] : null;
 }
 
-export type VoiceUpload = { id: string; project_id: string; author: string; filename: string; completed_at: string };
-export type AnnotationTotal = { project_id: string; author: string; count: number; seconds: number; unknown: number };
+export const MAX_RECORDING_SECONDS = 7 * 24 * 60 * 60;
+type RecordingTotal = { count: number; recorded_seconds: number; untimed_recordings: number };
+export type VoiceUpload = {
+  id: string; project_id: string; author: string; filename: string; completed_at: string; duration_seconds: number | null;
+};
+export type AnnotationTotal = {
+  project_id: string; owner_id: string; author: string; count: number;
+  annotated_seconds: number; untimed: number; updated_at: string;
+};
 export type VoiceWorkspace = {
   role: 'lead' | 'member';
-  projects: Array<{ id: string; name: string; count: number }>;
-  contributors: Array<{ project_id: string; author: string; count: number }>;
+  projects: Array<RecordingTotal & { id: string; name: string }>;
+  contributors: Array<RecordingTotal & { project_id: string; owner_id: string | null; author: string; last_upload: string }>;
+  members: Array<{ id: string; name: string; role: 'lead' | 'member' }>;
   uploads: VoiceUpload[];
   annotations: AnnotationTotal[];
   myAnnotations: AnnotationTotal[];
+  viewer_id: string;
 };

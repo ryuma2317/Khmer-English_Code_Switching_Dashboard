@@ -5,14 +5,39 @@ import { useRef, useState, type FormEvent } from 'react';
 import { createBrowserClient } from '@supabase/ssr';
 import { AudioLines, UploadCloud } from 'lucide-react';
 import { PageHeading } from '@/components/UI';
-import { annotationSummary, useVoiceWorkspace, voiceRequest } from '@/components/VoiceWorkspace';
+import { annotationSummary, useRecordingProject, useVoiceWorkspace, voiceRequest } from '@/components/VoiceWorkspace';
 import { useWorkspace } from '@/context/WorkspaceContext';
 import { authConfig } from '@/lib/authConfig';
-import { MAX_ANNOTATION_BYTES, MAX_VOICE_BYTES, VOICE_BUCKET, isAnnotationExport, voiceFormats, voiceMime } from '@/lib/voice';
+import { formatDuration } from '@/lib/workspace';
+import { MAX_ANNOTATION_BYTES, MAX_RECORDING_SECONDS, MAX_VOICE_BYTES, VOICE_BUCKET, isAnnotationExport, voiceFormats, voiceMime } from '@/lib/voice';
+
+function readDuration(file: File): Promise<number | null> {
+  return new Promise(resolve => {
+    const audio = document.createElement('audio');
+    const url = URL.createObjectURL(file);
+    const finish = (duration: number | null) => {
+      clearTimeout(timeout);
+      audio.onloadedmetadata = null;
+      audio.onerror = null;
+      audio.removeAttribute('src');
+      audio.load();
+      URL.revokeObjectURL(url);
+      resolve(duration);
+    };
+    const timeout = setTimeout(() => finish(null), 4000);
+    audio.preload = 'metadata';
+    audio.onloadedmetadata = () => {
+      const duration = audio.duration;
+      finish(Number.isFinite(duration) && duration > 0 && duration <= MAX_RECORDING_SECONDS ? duration : null);
+    };
+    audio.onerror = () => finish(null);
+    audio.src = url;
+  });
+}
 
 export default function UploadsPage() {
   const { teamId, loading } = useWorkspace();
-  const [projectId, setProjectId] = useState('');
+  const [projectId, setProjectId] = useRecordingProject(teamId);
   const { voice, problem, reload } = useVoiceWorkspace(teamId, projectId);
   const [projectName, setProjectName] = useState('');
   const [file, setFile] = useState<File | null>(null);
@@ -51,9 +76,10 @@ export default function UploadsPage() {
         form.set('project', project.id);
         form.set('file', file);
         const response = await fetch('/api/annotations', { method: 'POST', body: form });
-        const result = await response.json() as { error?: string; count: number; seconds: number; unknown: number };
+        const result = await response.json() as { error?: string };
         if (!response.ok) throw new Error(result.error ?? 'The export could not be saved.');
-        setStatus(`Annotation export saved. ${annotationSummary(result)} in your project.`);
+        setStatus('Annotation export saved and added to this project.');
+        setProjectId(project.id);
         setFile(null);
         pending.current = null;
         if (fileInput.current) fileInput.current.value = '';
@@ -73,6 +99,7 @@ export default function UploadsPage() {
     const { id } = pending.current;
     setBusy(true);
     try {
+      const duration = readDuration(file);
       let uploadError = '';
       try {
         const reservation = await voiceRequest<{ path: string; token: string; mime: string }>(query,
@@ -82,12 +109,13 @@ export default function UploadsPage() {
           .uploadToSignedUrl(reservation.path, reservation.token, file, { contentType: reservation.mime });
         if (result.error) uploadError = 'The audio could not be uploaded. Retry with this file.';
       } catch (failure) { uploadError = (failure as Error).message; }
-      try { await voiceRequest(query, { action: 'complete', team: teamId, id }); }
+      try { await voiceRequest(query, { action: 'complete', team: teamId, id, duration: await duration }); }
       catch (failure) {
         if (uploadError) throw new Error(uploadError);
         throw failure;
       }
       setStatus('Voice recording saved to your project.');
+      setProjectId(project.id);
       setFile(null);
       pending.current = null;
       if (fileInput.current) fileInput.current.value = '';
@@ -114,7 +142,7 @@ export default function UploadsPage() {
       : <>
         {problem && <p role="alert" className="field-error">{problem}</p>}
         {error && <p role="alert" className="field-error">{error}</p>}
-        {status && <p role="status" className="notice">{status}</p>}
+        {status && <p role="status" className="notice upload-notice">{status} <Link className="text-link" href="/dashboard">Open Overview</Link></p>}
         {voice?.role === 'lead' && <section className="panel">
           <div className="section-title"><h2>Recording projects</h2></div>
           <form className="inline-form" onSubmit={createProject}>
@@ -140,10 +168,10 @@ export default function UploadsPage() {
           </section>
           <section className="panel">
             <div className="section-title"><h2>{voice.role === 'lead' ? 'Team annotation submissions' : 'My annotation submissions'}</h2></div>
-            <p className="helper">Submitted time uses measured recording durations from the export. Approved hours require reviewed evidence.</p>
+            <p className="helper">Annotated time uses transcript timestamps or measured duration with completion evidence. Approved hours are tracked separately.</p>
             {voice.annotations.some(item => item.project_id === project.id)
               ? <ul className="mapping-list">{voice.annotations.filter(item => item.project_id === project.id).map((item, index) =>
-                <li key={item.author + index}><strong>{item.author}</strong><span>{annotationSummary(item)}</span></li>)}</ul>
+                <li key={item.owner_id + index}><strong>{item.author}</strong><span>{annotationSummary(item)}</span></li>)}</ul>
               : <p className="muted">There are no annotation submissions in this project yet.</p>}
           </section>
           <section className="panel">
@@ -158,6 +186,7 @@ export default function UploadsPage() {
               : <ul className="mapping-list" aria-label="Recent voice recordings">
                 {voice.uploads.filter(item => item.project_id === project.id).map(item => <li key={item.id}>
                   <strong>{item.filename}</strong><span>{item.author} · {new Date(item.completed_at).toLocaleString()}</span>
+                  <span>{item.duration_seconds === null ? 'Duration unavailable' : formatDuration(item.duration_seconds)}</span>
                   <button type="button" className="button small voice-listen" onClick={() => void play(item.id)}>Listen</button>
                   {player?.id === item.id && <audio controls autoPlay src={player.url} aria-label={item.filename} />}
                 </li>)}

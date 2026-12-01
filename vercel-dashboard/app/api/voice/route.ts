@@ -1,5 +1,5 @@
 import { teamDatabase, verifiedUser } from '@/lib/authServer';
-import { MAX_VOICE_BYTES, VOICE_BUCKET, validWorkspaceId as validId, voiceMime } from '@/lib/voice';
+import { MAX_RECORDING_SECONDS, MAX_VOICE_BYTES, VOICE_BUCKET, validWorkspaceId as validId, voiceMime, type AnnotationTotal } from '@/lib/voice';
 
 const json = (value: object, status = 200) => Response.json(value, { status, headers: { 'Cache-Control': 'private, no-store' } });
 const error = (message: string, status: number) => json({ error: message }, status);
@@ -25,16 +25,15 @@ export async function GET(request: Request) {
     return signed.error ? error('The recording could not be opened.', 503) : json({ url: signed.data.signedUrl });
   }
   const actor = { p_team: team, p_actor: user.id };
-  const [view, annotations, personal] = await Promise.all([
+  const [view, annotations] = await Promise.all([
     db.rpc('corpus_voice_view', { ...actor, p_project: project }),
     db.rpc('corpus_annotation_totals', actor),
-    db.from('corpus_project_annotations')
-      .select('project_id,author,count:transcript_count,seconds:known_seconds,unknown:unknown_duration_count')
-      .eq('team_id', team).eq('owner_id', user.id),
   ]);
-  if (view.error || annotations.error || personal.error) return error('Project uploads could not be loaded.', 503);
-  return view.data && annotations.data ? json({ ...view.data, annotations: annotations.data, myAnnotations: personal.data })
-    : error('You do not have access to this team.', 404);
+  if (view.error || annotations.error) return error('Project uploads could not be loaded.', 503);
+  if (!view.data || !annotations.data) return error('You do not have access to this team.', 404);
+  const totals = annotations.data as AnnotationTotal[];
+  return json({ ...view.data, viewer_id: user.id, annotations: totals,
+    myAnnotations: totals.filter(row => row.owner_id === user.id) });
 }
 
 export async function POST(request: Request) {
@@ -85,6 +84,9 @@ export async function POST(request: Request) {
       : json({ path: signed.data.path, token: signed.data.token, mime });
   }
   if (body.action === 'complete') {
+    const duration = body.duration;
+    if (duration != null && (typeof duration !== 'number' || !Number.isFinite(duration)
+      || duration <= 0 || duration > MAX_RECORDING_SECONDS)) return error('Invalid recording duration.', 400);
     const lookup = await db.rpc('corpus_voice_file', { ...upload, p_pending: true });
     if (lookup.error) return error('The upload could not be checked.', 503);
     if (!lookup.data) return error('Your recording was not found.', 404);
@@ -93,7 +95,7 @@ export async function POST(request: Request) {
     if (info.error || info.data.size !== file.size || info.data.contentType !== file.mime) {
       return error('The stored file could not be verified. Retry the upload.', 409);
     }
-    const saved = await db.rpc('corpus_complete_voice', upload);
+    const saved = await db.rpc('corpus_complete_voice', { ...upload, p_seconds: duration ?? null });
     if (saved.error) return error('The upload could not be saved.', 503);
     return saved.data ? json({ id: saved.data }) : error('Your recording was not found.', 404);
   }
