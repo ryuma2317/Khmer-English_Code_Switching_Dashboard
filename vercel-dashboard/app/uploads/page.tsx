@@ -153,7 +153,7 @@ export default function UploadsPage() {
         {voice && (project ? <>
           <section className="panel">
             <div className="section-title"><h2><UploadCloud size={19} aria-hidden="true" /> Submit your work</h2></div>
-            <label>Recording project<select value={project.id} disabled={busy}
+            <label className="dashboard-project-picker">Recording project<select value={project.id} disabled={busy}
               onChange={event => { setProjectId(event.target.value); setPlayer(null); }}>
               {voice.projects.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
             </select></label>
