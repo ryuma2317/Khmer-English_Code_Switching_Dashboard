@@ -282,7 +282,7 @@ summary { font-size: 14px; font-weight: 650; }
 .team-settings { flex-basis: 100%; padding: 14px; border-radius: 10px; background: var(--canvas); }
 .section-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .dashboard-title { align-items: flex-end; gap: 16px; }
-.dashboard-project-picker { width: min(240px, 100%); }
+.dashboard-project-picker { display: grid; gap: 6px; width: min(240px, 100%); font-size: 13px; font-weight: 650; }
 .dashboard-project-picker select { width: 100%; }
 .dashboard-action { margin-top: 12px; }
 .project-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 20px 0; gap: 14px; }
