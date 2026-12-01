@@ -10,6 +10,7 @@ const links = [
   { href: '/import', label: 'Import', icon: UploadCloud },
   { href: '/members', label: 'Members', icon: Users },
   { href: '/recordings', label: 'Recordings', icon: FolderSearch },
+  { href: '/uploads', label: 'Voice', icon: AudioLines },
   { href: '/teams', label: 'Teams', icon: UsersRound },
 ];
 
@@ -24,7 +25,7 @@ export default function SprintNavigation() {
         <span><strong>Corpus</strong><small>Khmer–English dataset</small></span>
       </Link>
       <nav aria-label="Main navigation">
-        {links.filter(link => link.href !== '/import' || !shared || canWrite || loading).map(({ href, label, icon: Icon }) => (
+        {links.filter(link => link.href === '/uploads' ? shared : link.href !== '/import' || !shared || canWrite || loading).map(({ href, label, icon: Icon }) => (
           <Link key={href} href={href} aria-current={pathname === href ? 'page' : undefined}>
             <Icon size={18} aria-hidden="true" />{label}
           </Link>

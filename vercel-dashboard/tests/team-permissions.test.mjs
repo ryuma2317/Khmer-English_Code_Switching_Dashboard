@@ -12,8 +12,13 @@ test('team access follows invitation, membership, and snapshot revision rules', 
       create role service_role bypassrls;
       create schema auth;
       create table auth.users (id uuid primary key);
+      create schema storage;
+      create table storage.buckets (
+        id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]
+      );
     `);
     await db.exec(await readFile(new URL('../supabase/migrations/20261201000000_corpus_teams.sql', import.meta.url), 'utf8'));
+    await db.exec(await readFile(new URL('../supabase/migrations/20261201074935_corpus_voice_projects.sql', import.meta.url), 'utf8'));
     const lead = '10000000-0000-0000-0000-000000000001';
     const member = '10000000-0000-0000-0000-000000000002';
     const outsider = '10000000-0000-0000-0000-000000000003';
@@ -25,7 +30,7 @@ test('team access follows invitation, membership, and snapshot revision rules', 
       return rows[0].result;
     }
 
-    const team = await value('select corpus_create_team($1,$2,$3,$4)', [lead, 'lead@example.com', 'Lead', 'Corpus']);
+    const team = await value('select corpus_create_team_with_project($1,$2,$3,$4,$5)', [lead, 'lead@example.com', 'Lead', 'Corpus', 'Voices']);
     const read = (actor) => value('select corpus_read_team($1,$2)', [team, actor]);
     const accept = (actor, email) => value('select corpus_accept_invite($1,$2,$3,$4)', [team, actor, email, 'Member']);
     const save = (actor, revision) => value('select corpus_save_team($1,$2,$3,$4)', [team, actor, revision, { projects: [] }]);
@@ -43,6 +48,34 @@ test('team access follows invitation, membership, and snapshot revision rules', 
     assert.equal(await accept(member, 'member@example.com'), true);
     assert.equal((await read(member)).team.role, 'member');
 
+    const voice = (actor, project = null) => value('select corpus_voice_view($1,$2,$3)', [team, actor, project]);
+    const project = (await voice(lead)).projects[0];
+    assert.equal(project.name, 'Voices');
+    assert.equal(project.count, 0);
+    assert.equal(await voice(outsider), null);
+    assert.equal(await value('select corpus_add_voice_project($1,$2,$3)', [team, member, 'Forbidden']), null);
+    const memberUpload = '20000000-0000-0000-0000-000000000001';
+    const leadUpload = '20000000-0000-0000-0000-000000000002';
+    const reserve = (actor, id) => value('select corpus_begin_voice($1,$2,$3,$4,$5,$6,$7)',
+      [team, project.id, actor, id, 'voice.wav', 'audio/wav', 500]);
+    const complete = (actor, id) => value('select corpus_complete_voice($1,$2,$3)', [team, actor, id]);
+    const file = (actor, id, pending = false) => value('select corpus_voice_file($1,$2,$3,$4)', [team, actor, id, pending]);
+    assert.equal(await reserve(outsider, memberUpload), null);
+    assert.equal(await reserve(member, memberUpload), [team, project.id, member, memberUpload].join('/'));
+    assert.equal(await reserve(lead, memberUpload), null);
+    assert.equal(await file(lead, memberUpload), null);
+    assert.equal(await file(lead, memberUpload, true), null);
+    assert.equal((await voice(lead)).projects[0].count, 0);
+    assert.equal(await complete(lead, memberUpload), null);
+    assert.equal(await complete(member, memberUpload), memberUpload);
+    await reserve(lead, leadUpload);
+    await complete(lead, leadUpload);
+    assert.equal((await voice(lead)).projects[0].count, 2);
+    assert.deepEqual((await voice(member)).uploads.map(item => item.id), [memberUpload]);
+    assert.equal((await voice(member)).projects[0].count, 1);
+    assert.equal(await file(member, leadUpload), null);
+    assert.ok(await file(lead, memberUpload));
+
     assert.equal(await save(member, 0), null);
     assert.equal(await save(lead, 0), 1);
     assert.equal(await save(lead, 0), null);
@@ -51,6 +84,9 @@ test('team access follows invitation, membership, and snapshot revision rules', 
     assert.equal(await remove(member, lead), false);
     assert.equal(await remove(lead, member), true);
     assert.equal(await read(member), null);
+    assert.equal(await voice(member), null);
+    assert.equal(await file(member, memberUpload), null);
+    assert.equal(await complete(member, memberUpload), null);
     assert.equal(await accept(member, 'member@example.com'), false);
     assert.equal((await read(lead)).team.revision, 2);
     assert.equal(await save(lead, 1), null);
@@ -59,6 +95,8 @@ test('team access follows invitation, membership, and snapshot revision rules', 
       await db.exec(`set role ${role}`);
       await assert.rejects(db.query('select * from corpus_teams'), /permission denied/);
       await assert.rejects(read(lead), /permission denied/);
+      await assert.rejects(voice(lead), /permission denied/);
+      await assert.rejects(db.query('select * from corpus_voice_uploads'), /permission denied/);
     }
   } finally {
     await db.close();

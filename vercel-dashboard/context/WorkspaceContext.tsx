@@ -5,7 +5,7 @@ import { loadWorkspace, saveWorkspace, resetWorkspace } from '../lib/storage';
 import { TEAM_SESSION_KEY } from '../lib/teamWorkspace';
 interface WorkspaceAPI {
   data: Workspace; loading: boolean; saving: boolean; ready: boolean; error: string; notice: string;
-  teamName: string; canWrite: boolean; shared: boolean;
+  teamId: string; teamName: string; canWrite: boolean; shared: boolean;
   commit: (update: (current: Workspace) => Workspace, success: string) => Promise<boolean>;
   selectProject: (key: string) => void;
   reload: () => Promise<void>;
@@ -42,6 +42,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true), [saving, setSaving] = useState(false), [ready, setReady] = useState(false);
   const [error, setError] = useState(''), [notice, setNotice] = useState('');
   const [teamName, setTeamName] = useState('');
+  const [teamId, setTeamId] = useState('');
   const [shared, setShared] = useState(false);
   const [canWrite, setCanWrite] = useState(false);
   const current = useRef(data), locked = useRef(false), readable = useRef(false);
@@ -51,6 +52,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     locked.current = true; setLoading(true); setError(''); setNotice(''); readable.current = false; setReady(false);
     try {
       team.current = sessionStorage.getItem(TEAM_SESSION_KEY) ?? '';
+      setTeamId(team.current);
       setShared(Boolean(team.current));
       let stored: Workspace;
       if (team.current) {
@@ -127,7 +129,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       setData(current.current);
     }
   }
-  return <Context.Provider value={{ data, loading, saving, ready, error, notice, teamName, shared, canWrite, commit, selectProject, reload, reset }}>{children}</Context.Provider>;
+  return <Context.Provider value={{ data, loading, saving, ready, error, notice, teamId, teamName, shared, canWrite, commit, selectProject, reload, reset }}>{children}</Context.Provider>;
 }
 export function useWorkspace() {
   const value = useContext(Context);

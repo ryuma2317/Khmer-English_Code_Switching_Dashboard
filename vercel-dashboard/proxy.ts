@@ -21,4 +21,4 @@ export async function proxy(request: NextRequest) {
   return response;
 }
 
-export const config = { matcher: ['/teams', '/account/:path*', '/api/teams'] };
+export const config = { matcher: ['/teams', '/account/:path*', '/api/teams', '/api/voice'] };
