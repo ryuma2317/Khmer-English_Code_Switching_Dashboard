@@ -25,12 +25,15 @@ export async function GET(request: Request) {
     return signed.error ? error('The recording could not be opened.', 503) : json({ url: signed.data.signedUrl });
   }
   const actor = { p_team: team, p_actor: user.id };
-  const [view, annotations] = await Promise.all([
+  const [view, annotations, personal] = await Promise.all([
     db.rpc('corpus_voice_view', { ...actor, p_project: project }),
     db.rpc('corpus_annotation_totals', actor),
+    db.from('corpus_project_annotations')
+      .select('project_id,author,count:transcript_count,seconds:known_seconds,unknown:unknown_duration_count')
+      .eq('team_id', team).eq('owner_id', user.id),
   ]);
-  if (view.error || annotations.error) return error('Project uploads could not be loaded.', 503);
-  return view.data && annotations.data ? json({ ...view.data, annotations: annotations.data })
+  if (view.error || annotations.error || personal.error) return error('Project uploads could not be loaded.', 503);
+  return view.data && annotations.data ? json({ ...view.data, annotations: annotations.data, myAnnotations: personal.data })
     : error('You do not have access to this team.', 404);
 }
 

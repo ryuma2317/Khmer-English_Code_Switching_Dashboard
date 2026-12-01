@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AnnotationTotal, VoiceWorkspace } from '@/lib/voice';
-import { formatDuration } from '@/lib/workspace';
+import { APPROVED_TARGET_SECONDS, formatDuration } from '@/lib/workspace';
 
 export async function voiceRequest<T>(query: URLSearchParams, body?: object): Promise<T> {
   const response = await fetch('/api/voice?' + query, body && {
@@ -58,18 +58,48 @@ export function VoiceSummary({ team }: { team: string }) {
     </div>
     {problem ? <p role="alert" className="field-error">{problem}</p> : !voice ? <p role="status">Loading voice projects…</p>
       : voice.projects.length === 0 ? <p className="muted">A team lead can set up a recording project in Uploads.</p>
-        : <ul className="mapping-list">
+        : <div className="submission-projects">
           {voice.projects.map(project => {
-            const totals = voice.annotations.filter(row => row.project_id === project.id).reduce((sum, row) => ({
+            const mine = voice.myAnnotations.find(row => row.project_id === project.id);
+            const contributors = voice.annotations.filter(row => row.project_id === project.id);
+            const teamTotal = contributors.reduce((sum, row) => ({
               count: sum.count + row.count, seconds: sum.seconds + row.seconds, unknown: sum.unknown + row.unknown,
             }), { count: 0, seconds: 0, unknown: 0 });
-            return <li key={project.id}><strong>{project.name}</strong>
-              <span>{project.count.toLocaleString()} {project.count === 1 ? 'voice upload' : 'voice uploads'}</span>
-              <span>{annotationSummary(totals)}</span>
-            </li>;
+            return <section className="submission-project" key={project.id}>
+              <div className="section-title"><h3>{project.name}</h3>
+                <span className="muted">{project.count.toLocaleString()} {project.count === 1 ? 'voice upload' : 'voice uploads'}</span>
+              </div>
+              {voice.role === 'lead' && <p className="helper"><strong>Team total</strong> · <span>{annotationSummary(teamTotal)}</span></p>}
+              <SubmissionProgress totals={mine} label="My annotation submissions" />
+              {voice.role === 'lead' && contributors.length > 0 && <details className="submission-contributors">
+                <summary>View progress by contributor</summary>
+                {contributors.map((row, index) => <SubmissionProgress key={row.author + index} totals={row} label={row.author} />)}
+              </details>}
+            </section>;
           })}
-        </ul>}
+        </div>}
   </section>;
+}
+
+function SubmissionProgress({ totals, label }: { totals?: AnnotationTotal; label: string }) {
+  const count = totals?.count ?? 0;
+  const seconds = totals?.seconds ?? 0;
+  const unknown = totals?.unknown ?? 0;
+  const measured = count === 0 || unknown < count;
+  const remaining = Math.max(0, APPROVED_TARGET_SECONDS - seconds);
+  return <div className="submission-progress">
+    <strong>{label}</strong>
+    <dl className="submission-metrics">
+      <div><dt>Submitted time</dt><dd>{measured ? formatDuration(seconds) : 'Unknown'}</dd></div>
+      <div><dt>Target</dt><dd>{formatDuration(APPROVED_TARGET_SECONDS)}</dd></div>
+      <div><dt>{unknown && measured ? 'Remaining from measured time' : 'Remaining'}</dt>
+        <dd>{measured ? formatDuration(remaining) : 'Unknown'}</dd></div>
+    </dl>
+    {measured && <progress aria-label={`${label} measured time toward target`}
+      max={APPROVED_TARGET_SECONDS} value={Math.min(seconds, APPROVED_TARGET_SECONDS)} />}
+    <p className="helper">{count === 0 ? 'Submit an annotation export to start tracking time.'
+      : annotationSummary({ count, seconds, unknown })}</p>
+  </div>;
 }
 
 export function annotationSummary({ count, seconds, unknown }: Pick<AnnotationTotal, 'count' | 'seconds' | 'unknown'>) {

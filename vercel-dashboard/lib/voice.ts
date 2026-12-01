@@ -22,4 +22,5 @@ export type VoiceWorkspace = {
   contributors: Array<{ project_id: string; author: string; count: number }>;
   uploads: VoiceUpload[];
   annotations: AnnotationTotal[];
+  myAnnotations: AnnotationTotal[];
 };
