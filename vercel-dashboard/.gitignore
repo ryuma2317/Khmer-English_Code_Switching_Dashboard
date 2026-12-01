@@ -1,0 +1,9 @@
+/node_modules/
+/.next/
+/.vercel/
+/.cache/
+*.tsbuildinfo
+next-env.d.ts
+.env*
+!.env.example
+!/fixtures/synthetic_edge_cases.json

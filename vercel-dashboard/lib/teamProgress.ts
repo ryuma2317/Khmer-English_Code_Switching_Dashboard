@@ -1,0 +1,37 @@
+import { approvedTarget, contribution, contributorMappings, UNATTRIBUTED, type Recording, type Workspace } from './workspace';
+
+export function teamFollowUp(record: Recording, memberId: string) {
+  const awaitingReview = record.state === 'submitted';
+  const missingEvidence = record.source === 'label-studio' || record.state === 'unknown'
+    || (record.approved && record.seconds === null)
+    || ((record.approved || awaitingReview) && memberId === UNATTRIBUTED);
+  return { awaitingReview, missingEvidence };
+}
+
+export function teamProgress(workspace: Workspace, projectKey: string) {
+  const rows = contribution(workspace, projectKey, 'annotator', 'approved').map(row => ({
+    ...row, awaitingReview: 0, missingEvidence: 0, followUpCount: 0,
+  }));
+  const byId = new Map(rows.map(row => [row.id, row]));
+  const authors = contributorMappings(workspace, projectKey, 'annotator');
+  for (const record of workspace.recordings) {
+    if (record.projectKey !== projectKey) continue;
+    const member = (record.annotator && authors.get(record.annotator)) || UNATTRIBUTED;
+    const row = byId.get(member);
+    if (!row) continue;
+    const { awaitingReview, missingEvidence } = teamFollowUp(record, member);
+    if (awaitingReview) row.awaitingReview++;
+    if (missingEvidence) row.missingEvidence++;
+    if (awaitingReview || missingEvidence) row.followUpCount++;
+  }
+  return rows.filter(row => row.id !== UNATTRIBUTED || row.count > 0 || row.followUpCount > 0).map(row => {
+    const target = row.id === UNATTRIBUTED ? null : approvedTarget(workspace, projectKey, row.id);
+    const remaining = target?.confirmed && target.seconds !== null && target.seconds > 0
+      ? Math.max(0, target.seconds - row.seconds) : null;
+    return { ...row, target, remaining };
+  }).sort((a, b) =>
+    Number(b.followUpCount > 0) - Number(a.followUpCount > 0)
+    || (b.remaining ?? 0) - (a.remaining ?? 0)
+    || a.name.localeCompare(b.name),
+  );
+}
