@@ -1,8 +1,6 @@
 import { teamDatabase, verifiedUser } from '@/lib/authServer';
-import { MAX_VOICE_BYTES, VOICE_BUCKET, voiceMime } from '@/lib/voice';
+import { MAX_VOICE_BYTES, VOICE_BUCKET, validWorkspaceId as validId, voiceMime } from '@/lib/voice';
 
-const validId = (value: unknown): value is string => typeof value === 'string'
-  && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value);
 const json = (value: object, status = 200) => Response.json(value, { status, headers: { 'Cache-Control': 'private, no-store' } });
 const error = (message: string, status: number) => json({ error: message }, status);
 type VoiceFile = { path: string; size: number; mime: string };
@@ -26,9 +24,14 @@ export async function GET(request: Request) {
     const signed = await db.storage.from(VOICE_BUCKET).createSignedUrl((file.data as VoiceFile).path, 300);
     return signed.error ? error('The recording could not be opened.', 503) : json({ url: signed.data.signedUrl });
   }
-  const view = await db.rpc('corpus_voice_view', { p_team: team, p_actor: user.id, p_project: project });
-  if (view.error) return error('Voice projects could not be loaded.', 503);
-  return view.data ? json(view.data) : error('You do not have access to this team.', 404);
+  const actor = { p_team: team, p_actor: user.id };
+  const [view, annotations] = await Promise.all([
+    db.rpc('corpus_voice_view', { ...actor, p_project: project }),
+    db.rpc('corpus_annotation_totals', actor),
+  ]);
+  if (view.error || annotations.error) return error('Project uploads could not be loaded.', 503);
+  return view.data && annotations.data ? json({ ...view.data, annotations: annotations.data })
+    : error('You do not have access to this team.', 404);
 }
 
 export async function POST(request: Request) {

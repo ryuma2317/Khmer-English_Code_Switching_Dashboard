@@ -10,13 +10,13 @@ const links = [
   { href: '/import', label: 'Import', icon: UploadCloud },
   { href: '/members', label: 'Members', icon: Users },
   { href: '/recordings', label: 'Recordings', icon: FolderSearch },
-  { href: '/uploads', label: 'Voice', icon: AudioLines },
+  { href: '/uploads', label: 'Uploads', icon: AudioLines },
   { href: '/teams', label: 'Teams', icon: UsersRound },
 ];
 
 export default function SprintNavigation() {
   const pathname = usePathname();
-  const { shared, canWrite, loading } = useWorkspace();
+  const { shared } = useWorkspace();
   return (
     <header className="dashboard-sidebar">
       <a href="#main-content" className="skip-link">Skip to content</a>
@@ -25,7 +25,7 @@ export default function SprintNavigation() {
         <span><strong>Corpus</strong><small>Khmer–English dataset</small></span>
       </Link>
       <nav aria-label="Main navigation">
-        {links.filter(link => link.href === '/uploads' ? shared : link.href !== '/import' || !shared || canWrite || loading).map(({ href, label, icon: Icon }) => (
+        {links.filter(link => link.href === '/uploads' ? shared : link.href !== '/import' || !shared).map(({ href, label, icon: Icon }) => (
           <Link key={href} href={href} aria-current={pathname === href ? 'page' : undefined}>
             <Icon size={18} aria-hidden="true" />{label}
           </Link>

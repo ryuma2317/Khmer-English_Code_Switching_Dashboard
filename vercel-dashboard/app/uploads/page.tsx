@@ -5,10 +5,10 @@ import { useRef, useState, type FormEvent } from 'react';
 import { createBrowserClient } from '@supabase/ssr';
 import { AudioLines, UploadCloud } from 'lucide-react';
 import { PageHeading } from '@/components/UI';
-import { useVoiceWorkspace, voiceRequest } from '@/components/VoiceWorkspace';
+import { annotationSummary, useVoiceWorkspace, voiceRequest } from '@/components/VoiceWorkspace';
 import { useWorkspace } from '@/context/WorkspaceContext';
 import { authConfig } from '@/lib/authConfig';
-import { MAX_VOICE_BYTES, VOICE_BUCKET, voiceFormats, voiceMime } from '@/lib/voice';
+import { MAX_ANNOTATION_BYTES, MAX_VOICE_BYTES, VOICE_BUCKET, isAnnotationExport, voiceFormats, voiceMime } from '@/lib/voice';
 
 export default function UploadsPage() {
   const { teamId, loading } = useWorkspace();
@@ -42,6 +42,26 @@ export default function UploadsPage() {
     event.preventDefault();
     if (!file || !project) return;
     setError(''); setStatus('');
+    if (isAnnotationExport(file.name)) {
+      if (!file.size || file.size > MAX_ANNOTATION_BYTES) { setError('Choose an annotation export up to 3 MB.'); return; }
+      setBusy(true);
+      try {
+        const form = new FormData();
+        form.set('team', teamId);
+        form.set('project', project.id);
+        form.set('file', file);
+        const response = await fetch('/api/annotations', { method: 'POST', body: form });
+        const result = await response.json() as { error?: string; count: number; seconds: number; unknown: number };
+        if (!response.ok) throw new Error(result.error ?? 'The export could not be saved.');
+        setStatus(`Annotation export saved. ${annotationSummary(result)} in your project.`);
+        setFile(null);
+        pending.current = null;
+        if (fileInput.current) fileInput.current.value = '';
+        await reload();
+      } catch (failure) { setError((failure as Error).message); }
+      finally { setBusy(false); }
+      return;
+    }
     if (!voiceMime(file.name) || !file.size || file.size > MAX_VOICE_BYTES) {
       setError('Choose a supported audio file up to 20 MB.'); return;
     }
@@ -86,11 +106,11 @@ export default function UploadsPage() {
   }
 
   return <>
-    <PageHeading title="Voice uploads" description={voice?.role === 'lead'
-      ? 'Upload your own recordings and review contributions across your team.'
-      : 'Upload your own recordings and track your contribution.'} />
+    <PageHeading title="Project uploads" description={voice?.role === 'lead'
+      ? 'Upload audio or annotation exports and track submissions across your team.'
+      : 'Upload audio or annotation exports and track your contribution.'} />
     {loading ? <p role="status">Loading workspace…</p> : !teamId
-      ? <p>Open a shared workspace from <Link className="text-link" href="/teams">Teams</Link> to upload your voice.</p>
+      ? <p>Open a shared workspace from <Link className="text-link" href="/teams">Teams</Link> to submit your work.</p>
       : <>
         {problem && <p role="alert" className="field-error">{problem}</p>}
         {error && <p role="alert" className="field-error">{error}</p>}
@@ -104,18 +124,27 @@ export default function UploadsPage() {
         </section>}
         {voice && (project ? <>
           <section className="panel">
-            <div className="section-title"><h2><UploadCloud size={19} aria-hidden="true" /> Upload your recording</h2></div>
+            <div className="section-title"><h2><UploadCloud size={19} aria-hidden="true" /> Submit your work</h2></div>
             <label>Recording project<select value={project.id} disabled={busy}
               onChange={event => { setProjectId(event.target.value); setPlayer(null); }}>
               {voice.projects.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
             </select></label>
             <form className="inline-form voice-form" onSubmit={upload}>
-              <label>Voice file<input ref={fileInput} type="file" required disabled={busy}
-                accept={Object.keys(voiceFormats).map(extension => '.' + extension).join(',')}
+              <label>Audio or annotation export<input ref={fileInput} type="file" required disabled={busy}
+                accept={[...Object.keys(voiceFormats), 'zip', 'json', 'jsonl'].map(extension => '.' + extension).join(',')}
                 onChange={event => setFile(event.target.files?.[0] ?? null)} /></label>
-              <button className="button primary" disabled={!file || busy}>{busy ? 'Saving…' : 'Upload my voice'}</button>
+              <button className="button primary" disabled={!file || busy}>{busy ? 'Saving…' : 'Submit file'}</button>
             </form>
-            <p className="helper">Audio files up to 20 MB. Uploads are credited to your signed-in account and counted separately from approved annotation hours.</p>
+            <p className="helper">Audio files up to 20 MB. Annotation ZIP, JSON, and JSONL files up to 3 MB. Both are credited to your signed-in account.</p>
+            {voice.role === 'lead' && <Link className="text-link" href="/import">Import a reviewed annotation snapshot</Link>}
+          </section>
+          <section className="panel">
+            <div className="section-title"><h2>{voice.role === 'lead' ? 'Team annotation submissions' : 'My annotation submissions'}</h2></div>
+            <p className="helper">Submitted time uses measured recording durations from the export. Approved hours require reviewed evidence.</p>
+            {voice.annotations.some(item => item.project_id === project.id)
+              ? <ul className="mapping-list">{voice.annotations.filter(item => item.project_id === project.id).map((item, index) =>
+                <li key={item.author + index}><strong>{item.author}</strong><span>{annotationSummary(item)}</span></li>)}</ul>
+              : <p className="muted">There are no annotation submissions in this project yet.</p>}
           </section>
           <section className="panel">
             <div className="section-title"><h2><AudioLines size={19} aria-hidden="true" /> {voice.role === 'lead' ? 'Team recordings' : 'My recordings'}</h2>
