@@ -25,15 +25,15 @@ export default function Overview() {
     <>
       <PageHeading title="Dataset overview"
         description="Review team voice uploads and track progress from annotation exports."
-        action={(!shared || canWrite) && <Link href="/import" className="button primary"><Upload size={16} /> Import snapshot</Link>} />
+        action={(!shared || ready) && <Link href={shared ? '/uploads' : '/import'} className="button primary">
+          <Upload size={16} /> {shared ? 'Upload files' : 'Import snapshot'}
+        </Link>} />
       {teamId && ready && <VoiceSummary team={teamId} />}
       {showSetup && <section className="panel" aria-labelledby="team-setup">
         <div className="section-title"><h2 id="team-setup">Set up your team workspace</h2></div>
         <ol className="workspace-steps">
           <li><Link className="text-link" href="/teams">Invite a teammate</Link><span>Open Manage members in Teams and enter their email.</span></li>
-          <li><Link className="text-link" href="/uploads">Upload your voice</Link><span>Add your own audio to a team recording project.</span></li>
-          <li><Link className="text-link" href="/import">Import annotation results</Link>
-            <span>Optional. Use an annotation export to track reviewed transcripts and approved hours.</span></li>
+          <li><Link className="text-link" href="/uploads">Upload audio or annotations</Link><span>Add your work to a team recording project.</span></li>
         </ol>
       </section>}
       {loading ? <p role="status">Loading overview…</p> : !project ? <Empty /> : (

@@ -19,6 +19,7 @@ test('team access follows invitation, membership, and snapshot revision rules', 
     `);
     await db.exec(await readFile(new URL('../supabase/migrations/20261201000000_corpus_teams.sql', import.meta.url), 'utf8'));
     await db.exec(await readFile(new URL('../supabase/migrations/20261201074935_corpus_voice_projects.sql', import.meta.url), 'utf8'));
+    await db.exec(await readFile(new URL('../supabase/migrations/20261201083042_corpus_project_annotations.sql', import.meta.url), 'utf8'));
     const lead = '10000000-0000-0000-0000-000000000001';
     const member = '10000000-0000-0000-0000-000000000002';
     const outsider = '10000000-0000-0000-0000-000000000003';
@@ -75,6 +76,19 @@ test('team access follows invitation, membership, and snapshot revision rules', 
     assert.equal((await voice(member)).projects[0].count, 1);
     assert.equal(await file(member, leadUpload), null);
     assert.ok(await file(lead, memberUpload));
+    const annotations = actor => value('select corpus_annotation_totals($1,$2)', [team, actor]);
+    const own = actor => value('select corpus_read_own_annotations($1,$2,$3)', [team, project.id, actor]);
+    const submit = (actor, revision) => value('select corpus_save_own_annotations($1,$2,$3,$4,$5,$6,$7,$8)',
+      [team, project.id, actor, revision, { recordings: [] }, 10, 30, 1]);
+    assert.deepEqual(await own(member), { revision: 0, snapshot: null });
+    assert.equal(await own(outsider), null);
+    assert.equal(await submit(outsider, 0), null);
+    assert.equal(await submit(member, 0), 1);
+    assert.equal(await submit(member, 0), null);
+    assert.equal(await submit(lead, 0), 1);
+    assert.equal(await submit(member, 1), 2);
+    assert.equal((await annotations(lead)).length, 2);
+    assert.deepEqual((await annotations(member)).map(row => [row.author, row.count, row.seconds, row.unknown]), [['Member',10,30,1]]);
 
     assert.equal(await save(member, 0), null);
     assert.equal(await save(lead, 0), 1);
@@ -87,6 +101,8 @@ test('team access follows invitation, membership, and snapshot revision rules', 
     assert.equal(await voice(member), null);
     assert.equal(await file(member, memberUpload), null);
     assert.equal(await complete(member, memberUpload), null);
+    assert.equal(await annotations(member), null);
+    assert.equal(await submit(member, 2), null);
     assert.equal(await accept(member, 'member@example.com'), false);
     assert.equal((await read(lead)).team.revision, 2);
     assert.equal(await save(lead, 1), null);
@@ -97,6 +113,8 @@ test('team access follows invitation, membership, and snapshot revision rules', 
       await assert.rejects(read(lead), /permission denied/);
       await assert.rejects(voice(lead), /permission denied/);
       await assert.rejects(db.query('select * from corpus_voice_uploads'), /permission denied/);
+      await assert.rejects(annotations(lead), /permission denied/);
+      await assert.rejects(db.query('select * from corpus_project_annotations'), /permission denied/);
     }
   } finally {
     await db.close();

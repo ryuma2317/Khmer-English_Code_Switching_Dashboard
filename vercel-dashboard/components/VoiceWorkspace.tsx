@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { VoiceWorkspace } from '@/lib/voice';
+import type { AnnotationTotal, VoiceWorkspace } from '@/lib/voice';
+import { formatDuration } from '@/lib/workspace';
 
 export async function voiceRequest<T>(query: URLSearchParams, body?: object): Promise<T> {
   const response = await fetch('/api/voice?' + query, body && {
@@ -52,14 +53,28 @@ export function VoiceSummary({ team }: { team: string }) {
   const { voice, problem } = useVoiceWorkspace(team);
   return <section className="panel" aria-labelledby="voice-progress">
     <div className="section-title">
-      <h2 id="voice-progress">{voice?.role === 'lead' ? 'Team voice uploads' : 'My voice uploads'}</h2>
-      <Link className="button small" href="/uploads">Open voice uploads</Link>
+      <h2 id="voice-progress">{voice?.role === 'lead' ? 'Team submissions' : 'My submissions'}</h2>
+      <Link className="button small" href="/uploads">Open uploads</Link>
     </div>
     {problem ? <p role="alert" className="field-error">{problem}</p> : !voice ? <p role="status">Loading voice projects…</p>
-      : voice.projects.length === 0 ? <p className="muted">A team lead can set up a recording project in Voice uploads.</p>
+      : voice.projects.length === 0 ? <p className="muted">A team lead can set up a recording project in Uploads.</p>
         : <ul className="mapping-list">
-          {voice.projects.map(project => <li key={project.id}><strong>{project.name}</strong>
-            <span>{project.count.toLocaleString()} {project.count === 1 ? 'voice upload' : 'voice uploads'}</span></li>)}
+          {voice.projects.map(project => {
+            const totals = voice.annotations.filter(row => row.project_id === project.id).reduce((sum, row) => ({
+              count: sum.count + row.count, seconds: sum.seconds + row.seconds, unknown: sum.unknown + row.unknown,
+            }), { count: 0, seconds: 0, unknown: 0 });
+            return <li key={project.id}><strong>{project.name}</strong>
+              <span>{project.count.toLocaleString()} {project.count === 1 ? 'voice upload' : 'voice uploads'}</span>
+              <span>{annotationSummary(totals)}</span>
+            </li>;
+          })}
         </ul>}
   </section>;
+}
+
+export function annotationSummary({ count, seconds, unknown }: Pick<AnnotationTotal, 'count' | 'seconds' | 'unknown'>) {
+  const submitted = `${count.toLocaleString()} submitted ${count === 1 ? 'transcript' : 'transcripts'}`;
+  if (!count) return submitted;
+  const time = unknown === count ? 'duration unknown' : `${formatDuration(seconds)} measured`;
+  return `${submitted} · ${time}${unknown > 0 && unknown < count ? ` · ${unknown} unknown duration` : ''}`;
 }
