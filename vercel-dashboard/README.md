@@ -13,7 +13,7 @@ Open `http://localhost:3000`. The public demo works immediately. To enable accou
 
 ## Set up production
 
-1. Create a Supabase project and run `supabase/migrations/20261201000000_corpus_teams.sql` in its SQL Editor.
+1. Create a Supabase project and apply the SQL files in `supabase/migrations/` in chronological order.
 2. Import the GitHub repository into Vercel, choose **Next.js**, and set the Root Directory to `vercel-dashboard`. Use Node.js 22 or 24.
 3. Add `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and `SUPABASE_SECRET_KEY` in the Vercel project settings before building. Keep the secret key server-side. Find these values in your Supabase project.
 4. Set the Supabase Auth Site URL to the final Vercel origin and allow that origin’s `/auth/callback` URL. Enable email/password sign-up and email confirmation, set the minimum password length to 12, and configure custom SMTP so verification and reset messages reach classmates.
@@ -25,7 +25,8 @@ Open `http://localhost:3000`. The public demo works immediately. To enable accou
 
 - Share the homepage URL with your teacher. **Explore the demo** opens the sample workspace without an account. A private team requires an invitation.
 - To start a team, verify your email, go to **Teams**, and choose **Create team**. In **Manage members**, enter your teammate’s email and share the site URL. The invitation appears under **Teams** once they verify and sign in with that email. Invitations expire after seven days. Team invitations appear in the app.
-- The lead can import snapshots, map contributors to team accounts, and manage membership. Members see their own mapped progress and recordings with read-only access. Shared saves allow up to 3 MiB.
+- Create a team with a recording project. Each member, including the lead, can use **Voice** to upload their own audio privately. Members can see and play their own recordings. The lead can review uploads across the team. Voice uploads are limited to 20 MB per file.
+- A lead can separately import annotation ZIP, JSON, and JSONL snapshots, map source authors to team accounts, and manage membership. Shared annotation saves allow up to 3 MiB. Voice uploads count on the dashboard as soon as they are saved. Approved annotation hours require review and duration evidence in an annotation export.
 - Use **Download progress CSV** under **Overview → Team progress** to download the selected project's approved hours and targets. The file includes the snapshot date, coverage, and credit basis.
 - For a real-data walkthrough, use an authorized export with review status, measured full-recording duration, and annotation author IDs. When these fields are absent, the transcript can still be inspected and the missing evidence is shown explicitly.
 

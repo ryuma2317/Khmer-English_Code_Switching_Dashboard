@@ -291,6 +291,10 @@ summary { font-size: 14px; font-weight: 650; }
 .section-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .workspace-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 12px 24px; padding-inline-start: 22px; margin: 0; }
 .workspace-steps li > span { display: block; color: var(--muted); margin-top: 4px; }
+.voice-form { margin-top: 12px; flex-wrap: wrap; }
+.voice-form input { max-width: 100%; }
+.mapping-list .voice-listen { color: var(--accent-dark); }
+.mapping-list audio { width: min(100%, 320px); }
 
 .public-shell { min-height: 100vh; display: flex; flex-direction: column; }
 .public-header, .public-main, .public-footer { width: min(1180px, 100%); margin-inline: auto; padding-inline: var(--gutter); }

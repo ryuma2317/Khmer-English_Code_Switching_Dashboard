@@ -8,14 +8,14 @@ function WorkspaceControls() {
   const [confirmReset, setConfirmReset] = useState(false);
   return (
     <>
-      <section className="workspace-controls" aria-label="Local workspace controls">
+      <section className="workspace-controls" aria-label="Workspace controls">
         <div className="workspace-toolbar">
           <label className="project-picker">
-            <span>Current project</span>
-            <select aria-label="Current project" value={data.selectedProject}
+            <span>{shared ? 'Annotation snapshot' : 'Current project'}</span>
+            <select aria-label={shared ? 'Annotation snapshot' : 'Current project'} value={data.selectedProject}
               disabled={!ready || loading || saving || !data.projects.length}
               onChange={event => selectProject(event.target.value)}>
-              <option value="">{data.projects.length ? 'Select a project' : 'No project imported'}</option>
+              <option value="">{data.projects.length ? 'Select a project' : shared ? 'No annotation snapshot' : 'No project imported'}</option>
               {data.projects.map(project => <option key={project.key} value={project.key}>{project.name}</option>)}
             </select>
           </label>

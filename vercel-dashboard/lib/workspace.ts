@@ -169,7 +169,7 @@ export function previewImport(content: string, options: ImportOptions, workspace
   const batch: ImportBatch = { id: `batch-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`, filename: options.filename, at: new Date().toISOString(), sourceRows: 0, unique: 0, duplicates: 0, rejected: 0, added: 0, updated: 0, unchanged: 0, stale: 0, conflicts: 0, projectKeys: [], issues: [], checksum: options.checksum ?? '' };
   const fail = (message: string): Preview => ({ ok: false, records: [], projects: [], batch, errors: [message] });
   if (new TextEncoder().encode(content).length > MAX_FILE_BYTES) return fail('File exceeds the 20 MB local import limit.');
-  if (!/\.(json|jsonl)$/i.test(options.filename)) return fail('Unsupported format. Select a .json or .jsonl file.');
+  if (!/\.(json|jsonl|zip)$/i.test(options.filename)) return fail('Unsupported format. Select a JSON, JSONL, or ZIP export.');
   if (options.source === 'label-studio' && options.filename.toLowerCase().endsWith('.jsonl')) return fail('Label Studio compatibility requires a JSON array in a .json file.');
   if (!content.trim()) return fail('The file is empty. Select a JSON or JSONL export.');
   let root: unknown;
@@ -200,7 +200,7 @@ export function previewImport(content: string, options: ImportOptions, workspace
   else return fail(options.source === 'label-studio' ? 'Label Studio exports must be an array of tasks.' : 'Use a project jobs snapshot, annotation response, per-task JSON export or ASR JSONL manifest.');
   batch.sourceRows = rows.length;
   if (!rows.length) return fail('The export contains no recordings. Nothing has been saved.');
-  if (options.source === 'speech-platform' && rows.some(row => { const value = object(row); return !value.job && (value.job_id || value.recording_id); })) inferredCoverage = 'approved-only';
+  if (options.source === 'speech-platform' && rows.every(row => Boolean(object(row).recording_id))) inferredCoverage = 'approved-only';
   const unique = new Map<string, Recording>();
   for (let index = 0; index < rows.length; index++) {
     try {

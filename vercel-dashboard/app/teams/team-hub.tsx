@@ -109,6 +109,7 @@ export function TeamHub() {
   const [data, setData] = useState<TeamIndex | null>(null);
   const [error, setError] = useState('');
   const [teamName, setTeamName] = useState('');
+  const [projectName, setProjectName] = useState('');
   const [busy, setBusy] = useState(false);
   const [settings, setSettings] = useState('');
   useEffect(() => {
@@ -126,7 +127,10 @@ export function TeamHub() {
     try {
       await request('/api/teams', body);
       setData(await request<TeamIndex>());
-      setTeamName('');
+      if (body && 'action' in body && body.action === 'create') {
+        setTeamName('');
+        setProjectName('');
+      }
     } catch (failure) { setError((failure as Error).message); }
     finally { setBusy(false); }
   }
@@ -147,8 +151,9 @@ export function TeamHub() {
       <div className="two-column">
         <section className="panel">
           <div className="section-title"><h2>Create a team</h2></div>
-          <form className="inline-form" onSubmit={event => { event.preventDefault(); void change({ action: 'create', name: teamName }); }}>
+          <form className="form-grid" onSubmit={event => { event.preventDefault(); void change({ action: 'create', name: teamName, project: projectName }); }}>
             <label>Team name<input required maxLength={80} value={teamName} onChange={event => setTeamName(event.target.value)} /></label>
+            <label>Recording project<input required maxLength={80} value={projectName} onChange={event => setProjectName(event.target.value)} /></label>
             <button type="submit" className="button primary" disabled={busy}>Create team</button>
           </form>
         </section>

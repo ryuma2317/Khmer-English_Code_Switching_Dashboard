@@ -22,8 +22,8 @@ export function Stat({ label, value, detail, accent = false, icon }: {
 export function Empty({ title = 'Your workspace starts here', children }: { title?: string; children?: ReactNode }) {
   const { shared, canWrite } = useWorkspace();
   if (shared && !canWrite) return (
-    <section className="empty"><h2>No recordings assigned to your account</h2>
-      <p>Your team lead can map your source identity after importing a snapshot.</p><Link className="button" href="/teams">Open Teams</Link>
+    <section className="empty"><h2>No annotation snapshot linked to your account</h2>
+      <p>Your voice recordings and upload totals are in Voice uploads.</p><Link className="button" href="/uploads">Open Voice</Link>
     </section>
   );
   return <section className="empty"><div className="empty-icon"><Database size={28}/></div><h2>{title}</h2><p>{children ?? 'Preview an export to begin tracking recordings, contributions and the work that remains.'}</p><Link className="button primary" href="/import">Import a snapshot <ArrowUpRight size={16}/></Link></section>;

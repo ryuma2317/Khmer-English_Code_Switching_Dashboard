@@ -4,11 +4,12 @@ import Link from 'next/link';
 import { ArrowUpRight, AudioLines, CircleCheck, Clock3, FileText, FileWarning, Upload } from 'lucide-react';
 import { Badge, Empty, PageHeading, Stat, Tip } from '@/components/UI';
 import { TeamProgress } from '@/components/TeamProgress';
+import { VoiceSummary } from '@/components/VoiceWorkspace';
 import { useWorkspace } from '@/context/WorkspaceContext';
 import { contributorMappings, hours, metrics } from '@/lib/workspace';
 
 export default function Overview() {
-  const { data, loading, shared, canWrite } = useWorkspace();
+  const { data, loading, shared, teamId, ready, canWrite } = useWorkspace();
   const project = data.projects.find(item => item.key === data.selectedProject);
   const records = data.recordings.filter(record => record.projectKey === data.selectedProject);
   const totals = metrics(records);
@@ -23,15 +24,16 @@ export default function Overview() {
   return (
     <>
       <PageHeading title="Dataset overview"
-        description="Review recording counts, measured audio and annotation progress."
+        description="Review team voice uploads and track progress from annotation exports."
         action={(!shared || canWrite) && <Link href="/import" className="button primary"><Upload size={16} /> Import snapshot</Link>} />
+      {teamId && ready && <VoiceSummary team={teamId} />}
       {showSetup && <section className="panel" aria-labelledby="team-setup">
         <div className="section-title"><h2 id="team-setup">Set up your team workspace</h2></div>
         <ol className="workspace-steps">
           <li><Link className="text-link" href="/teams">Invite a teammate</Link><span>Open Manage members in Teams and enter their email.</span></li>
-          <li><Link className="text-link" href="/import">Import an annotation export</Link><span>Preview the records and confirm the import.</span></li>
-          <li>{project ? <Link className="text-link" href="/members#map-contributor">Map annotation authors</Link> : <strong>Map annotation authors</strong>}
-            <span>Connect each author ID in the export to a team member.</span></li>
+          <li><Link className="text-link" href="/uploads">Upload your voice</Link><span>Add your own audio to a team recording project.</span></li>
+          <li><Link className="text-link" href="/import">Import annotation results</Link>
+            <span>Optional. Use an annotation export to track reviewed transcripts and approved hours.</span></li>
         </ol>
       </section>}
       {loading ? <p role="status">Loading overview…</p> : !project ? <Empty /> : (
