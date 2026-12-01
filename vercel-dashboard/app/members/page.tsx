@@ -178,7 +178,7 @@ function ProjectMembers({ project }: { project: ProjectInfo }) {
           </form>
           {error && <p role="alert" className="field-error">{error}</p>}
         </section>
-        <section className="panel">
+        <section className="panel" id="map-contributor">
           <div className="section-title"><h2>Map a source contributor</h2></div>
           <form className="mapping-form" onSubmit={saveMapping}>
             <label>

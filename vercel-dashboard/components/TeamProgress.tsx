@@ -1,17 +1,32 @@
 import Link from 'next/link';
-import { ArrowUpRight, Users } from 'lucide-react';
-import { teamProgress } from '../lib/teamProgress';
-import { hours, UNATTRIBUTED, type ProjectInfo, type Workspace } from '../lib/workspace';
+import { ArrowUpRight, Download, Users } from 'lucide-react';
+import { remainingLabel, teamProgress, teamProgressCsv } from '../lib/teamProgress';
+import { hours, type ProjectInfo, type Workspace } from '../lib/workspace';
 
 export function TeamProgress({ workspace, project, memberView = false }: {
   workspace: Workspace; project: ProjectInfo; memberView?: boolean;
 }) {
   const rows = teamProgress(workspace, project.key);
+  function downloadProgress() {
+    const now = new Date().toISOString();
+    const csv = teamProgressCsv(rows, project, now);
+    const url = URL.createObjectURL(new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `corpus-progress-${now.slice(0, 10)}.csv`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
   return (
     <section className="panel team-progress" aria-labelledby="team-progress-title">
       <div className="section-title">
         <h2 id="team-progress-title"><Users size={19} aria-hidden="true" /> {memberView ? 'My progress' : 'Team progress'}</h2>
-        <Link className="text-link" href="/members">{memberView ? 'View details' : 'Manage members'} <ArrowUpRight size={15} /></Link>
+        <div className="section-actions">
+          {!memberView && rows.length > 0 && <button className="button small" type="button" onClick={downloadProgress}>
+            <Download size={15} aria-hidden="true" /> Download progress CSV
+          </button>}
+          <Link className="text-link" href="/members">{memberView ? 'View details' : 'Manage members'} <ArrowUpRight size={15} /></Link>
+        </div>
       </div>
       <p className="muted">
         Approved audio by annotation author. Remaining hours use the measured audio in this snapshot.
@@ -24,7 +39,6 @@ export function TeamProgress({ workspace, project, memberView = false }: {
         <ul className="team-rows">
           {rows.map(row => {
             const base = `/recordings?member=${encodeURIComponent(row.id)}&role=annotator`;
-            const target = row.target;
             return (
               <li className="team-row" key={row.id}>
                 <div>
@@ -35,10 +49,7 @@ export function TeamProgress({ workspace, project, memberView = false }: {
                   <div><dt>Known approved</dt><dd>{hours(row.seconds)} h</dd></div>
                   <div>
                     <dt>Remaining</dt>
-                    <dd>{row.remaining !== null ? `${hours(row.remaining)} h`
-                      : row.id === UNATTRIBUTED ? '—'
-                        : target?.seconds === null ? 'Target unset'
-                          : !target?.confirmed ? 'Target unconfirmed' : 'Zero target'}</dd>
+                    <dd>{remainingLabel(row)}</dd>
                   </div>
                 </dl>
                 <div className="team-followup">

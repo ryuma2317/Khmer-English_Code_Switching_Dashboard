@@ -26,6 +26,8 @@ Open `http://localhost:3000`. The public demo works immediately. To enable accou
 - Share the homepage URL with your teacher. **Explore the demo** opens the sample workspace without an account. A private team requires an invitation.
 - To start a team, verify your email, go to **Teams**, and choose **Create team**. In **Manage members**, enter your teammate’s email and share the site URL. The invitation appears under **Teams** once they verify and sign in with that email. Invitations expire after seven days. Team invitations appear in the app.
 - The lead can import snapshots, map contributors to team accounts, and manage membership. Members see their own mapped progress and recordings with read-only access. Shared saves allow up to 3 MiB.
+- Use **Download progress CSV** under **Overview → Team progress** to download the selected project's approved hours and targets. The file includes the snapshot date, coverage, and credit basis.
+- For a real-data walkthrough, use an authorized export with review status, measured full-recording duration, and annotation author IDs. When these fields are absent, the transcript can still be inspected and the missing evidence is shown explicitly.
 
 ## Verify a change
 
