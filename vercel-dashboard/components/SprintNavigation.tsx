@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { AudioLines, FolderSearch, HardDrive, LayoutDashboard, UploadCloud, Users, UsersRound } from 'lucide-react';
+import { AudioLines, FolderSearch, LayoutDashboard, UploadCloud, Users, UsersRound } from 'lucide-react';
 import { useWorkspace } from '../context/WorkspaceContext';
 
 const links = [
@@ -31,10 +31,6 @@ export default function SprintNavigation() {
           </Link>
         ))}
       </nav>
-      <div className="sidebar-storage">
-        <HardDrive size={18} aria-hidden="true" />
-        <div><strong>{shared ? 'Shared workspace' : 'Local demo workspace'}</strong><small>{shared ? 'Synced when you reload' : 'Saved in this browser'}</small></div>
-      </div>
     </header>
   );
 }

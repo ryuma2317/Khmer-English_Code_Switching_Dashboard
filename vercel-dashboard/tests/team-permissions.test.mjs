@@ -103,6 +103,44 @@ test('team access follows invitation, membership, and snapshot revision rules', 
     assert.equal((await annotations(lead)).length, 2);
     assert.deepEqual((await annotations(member)).map(row => [row.author, row.count, row.seconds, row.unknown]), [['Member',10,30,1]]);
 
+    // Simulate submissions saved before annotated time was tracked.
+    const legacy = { recordings: [
+      { transcript: 'Sample', seconds: null, raw: { annotation: { segments: [
+        { start: 2, end: 5, text: 'first' },
+        { start: 4, end: 6.5, text: 'overlap' },
+        { start: 8, end: 9, text: 'second' },
+        { start: 9, end: 40, text: '' },
+      ] } } },
+      { transcript: 'Missing timing', seconds: null, raw: {} },
+      { transcript: 'Completed', seconds: 12, completed: true },
+      { transcript: 'Unverified', seconds: 10, completed: false },
+    ] };
+    assert.equal(await value('select corpus_save_own_annotations($1,$2,$3,$4,$5,$6,$7,$8)',
+      [team, project.id, member, 2, legacy, 4, 22, 2]), 3);
+    await db.exec('reset role');
+    await db.exec(await readFile(new URL('../supabase/migrations/20261201164631_corpus_project_progress.sql', import.meta.url), 'utf8'));
+    await db.exec('set role service_role');
+    const [legacyProgress] = await annotations(member);
+    assert.equal(legacyProgress.annotated_seconds, 17.5);
+    assert.equal(legacyProgress.untimed, 2);
+    assert.equal(legacyProgress.owner_id, member);
+    const clearProgress = { recordings: [{ transcript: 'New', seconds: null,
+      raw: { annotations: [{ start: 1, end: 3, text: 'New' }] } }] };
+    assert.equal(await value('select corpus_save_own_annotations($1,$2,$3,$4,$5,$6,$7,$8)',
+      [team, project.id, member, 3, clearProgress, 1, 0, 1]), 4);
+    assert.equal((await annotations(member))[0].annotated_seconds, 2);
+    assert.equal((await voice(lead)).members.length, 2);
+    assert.deepEqual((await voice(member)).members, []);
+    const completeWithDuration = (actor, id, duration) =>
+      value('select corpus_complete_voice($1,$2,$3,$4)', [team, actor, id, duration]);
+    assert.equal(await completeWithDuration(lead, memberUpload, 12.25), null);
+    assert.equal(await completeWithDuration(member, memberUpload, 12.25), memberUpload);
+    assert.equal(await completeWithDuration(member, memberUpload, 99), memberUpload);
+    const teamProject = (await voice(lead)).projects[0];
+    assert.equal(teamProject.recorded_seconds, 12.25);
+    assert.equal(teamProject.untimed_recordings, 1);
+    assert.equal((await voice(member)).uploads[0].duration_seconds, 12.25);
+
     assert.equal(await save(member, 0), null);
     assert.equal(await save(lead, 0), 1);
     assert.equal(await save(lead, 0), null);
@@ -115,7 +153,7 @@ test('team access follows invitation, membership, and snapshot revision rules', 
     assert.equal(await file(member, memberUpload), null);
     assert.equal(await complete(member, memberUpload), null);
     assert.equal(await annotations(member), null);
-    assert.equal(await submit(member, 2), null);
+    assert.equal(await submit(member, 4), null);
     assert.equal(await accept(member, 'member@example.com'), false);
     assert.equal((await read(lead)).team.revision, 2);
     assert.equal(await save(lead, 1), null);
