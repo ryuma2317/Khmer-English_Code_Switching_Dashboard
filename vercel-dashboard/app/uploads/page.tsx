@@ -9,7 +9,7 @@ import { annotationSummary, useRecordingProject, useVoiceWorkspace, voiceRequest
 import { useWorkspace } from '@/context/WorkspaceContext';
 import { authConfig } from '@/lib/authConfig';
 import { formatDuration } from '@/lib/workspace';
-import { MAX_ANNOTATION_BYTES, MAX_RECORDING_SECONDS, MAX_VOICE_BYTES, VOICE_BUCKET, isAnnotationExport, voiceFormats, voiceMime } from '@/lib/voice';
+import { MAX_ANNOTATION_BYTES, MAX_RECORDING_SECONDS, MAX_VOICE_BYTES, VOICE_BUCKET, isAnnotationExport, validWorkspaceId, voiceFormats, voiceMime } from '@/lib/voice';
 
 function readDuration(file: File): Promise<number | null> {
   return new Promise(resolve => {
@@ -46,7 +46,6 @@ export default function UploadsPage() {
   const [busy, setBusy] = useState(false);
   const [player, setPlayer] = useState<{ id: string; url: string } | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
-  const pending = useRef<{ file: File; project: string; id: string } | null>(null);
   const project = voice?.projects.find(item => item.id === projectId) ?? voice?.projects[0];
   const query = new URLSearchParams({ team: teamId });
 
@@ -65,7 +64,7 @@ export default function UploadsPage() {
 
   async function upload(event: FormEvent) {
     event.preventDefault();
-    if (!file || !project) return;
+    if (!file || !project || !voice) return;
     setError(''); setStatus('');
     if (isAnnotationExport(file.name)) {
       if (!file.size || file.size > MAX_ANNOTATION_BYTES) { setError('Choose an annotation export up to 3 MB.'); return; }
@@ -81,7 +80,6 @@ export default function UploadsPage() {
         setStatus('Annotation export saved and added to this project.');
         setProjectId(project.id);
         setFile(null);
-        pending.current = null;
         if (fileInput.current) fileInput.current.value = '';
         await reload();
       } catch (failure) { setError((failure as Error).message); }
@@ -93,12 +91,14 @@ export default function UploadsPage() {
     }
     const config = authConfig();
     if (!config) { setError('Voice uploads are unavailable.'); return; }
-    if (!pending.current || pending.current.file !== file || pending.current.project !== project.id) {
-      pending.current = { file, project: project.id, id: crypto.randomUUID() };
-    }
-    const { id } = pending.current;
     setBusy(true);
     try {
+      const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', await file.arrayBuffer()));
+      const fingerprint = Array.from(hash, byte => byte.toString(16).padStart(2, '0')).join('');
+      const retryKey = JSON.stringify(['corpus.voice-retry', teamId, project.id, voice.viewer_id, file.name, fingerprint]);
+      const previous = sessionStorage.getItem(retryKey);
+      const id = validWorkspaceId(previous) ? previous : crypto.randomUUID();
+      sessionStorage.setItem(retryKey, id);
       const duration = readDuration(file);
       let uploadError = '';
       try {
@@ -115,9 +115,9 @@ export default function UploadsPage() {
         throw failure;
       }
       setStatus('Voice recording saved to your project.');
+      sessionStorage.removeItem(retryKey);
       setProjectId(project.id);
       setFile(null);
-      pending.current = null;
       if (fileInput.current) fileInput.current.value = '';
       await reload();
     } catch (failure) { setError((failure as Error).message); }

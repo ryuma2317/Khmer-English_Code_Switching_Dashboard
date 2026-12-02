@@ -313,6 +313,7 @@ summary { font-size: 14px; font-weight: 650; }
 .public-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 76px; }
 .public-brand { display: flex; align-items: center; gap: 10px; font-size: 23px; font-weight: 750; letter-spacing: -.05em; }
 .public-header nav { display: flex; align-items: center; gap: 14px; }
+.public-header nav a { white-space: nowrap; }
 .public-main { flex: 1; padding-block: clamp(25px, 6vw, 76px) 40px; }
 .public-footer { padding-block: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
 .site-hero { display: grid; grid-template-columns: minmax(0, 1.13fr) minmax(0, .87fr); gap: clamp(28px, 6vw, 78px); align-items: center; }
@@ -381,6 +382,8 @@ summary { font-size: 14px; font-weight: 650; }
   .standalone-account { border-radius: 20px; }
 }
 @media (max-width: 540px) {
+  .public-brand { gap: 7px; font-size: 20px; }
+  .public-header { gap: 8px; }
   .public-header nav { gap: 8px; }
   .public-header nav .button { padding-inline: 9px; }
   .site-features { grid-template-columns: minmax(0, 1fr); }
@@ -494,9 +497,9 @@ dialog > p { margin-top: 8px; color: var(--muted); }
   .table-toolbar .search-box { flex-basis: 100%; }
   .recordings-panel table { table-layout: fixed; }
   .recordings-panel th, .recordings-panel td { padding: 9px 6px; font-size: 12px; }
-  .recordings-panel th:first-child { width: 34%; }
+  .recordings-panel th:first-child { width: 33%; }
   .recordings-panel th:nth-child(2) { width: 23%; }
-  .recordings-panel th:nth-child(4) { width: 24%; }
+  .recordings-panel th:nth-child(4) { width: 21%; }
   .recordings-panel :is(th, td):is(:nth-child(3), :nth-child(5)) { display: none; }
   .recordings-panel td:first-child { min-width: 0; }
   .recordings-panel .badge { padding-inline: 5px; font-size: 10px; }

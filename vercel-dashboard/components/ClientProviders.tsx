@@ -52,5 +52,6 @@ export default function ClientProviders({ children }: { children: ReactNode }) {
 }
 
 export function DashboardContent({ children }: { children: ReactNode }) {
-  return <div className="dashboard-content"><WorkspaceControls /><main className="dashboard-main" id="main-content">{children}</main></div>;
+  const path = usePathname();
+  return <div className="dashboard-content">{path !== '/teams' && <WorkspaceControls />}<main className="dashboard-main" id="main-content">{children}</main></div>;
 }
