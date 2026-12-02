@@ -69,24 +69,28 @@ export default function RecordingsPage() {
         {loadingDetails && <p role="status">Loading project files…</p>}
         {!loadingDetails && filter !== 'transcript' && <section className="panel">
           <div className="section-title"><h2>Audio recordings</h2><span>{audio.length} found</span></div>
-          {audio.length ? <ul className="contribution-list recent-audio">
+          {audio.length ? <ul className="file-list">
             {audio.slice(0, limit).map(row => <li key={row.id}>
-              <div className="contribution-name"><strong>{row.filename}</strong>
+              <div className="file-details"><strong>{row.filename}</strong>
                 <span>{row.author} · {row.duration_seconds === null ? 'Duration unavailable' : formatDuration(row.duration_seconds)}</span>
-                {playback?.id === row.id && <audio controls autoPlay src={playback.url} aria-label={row.filename} />}
               </div>
-              <button className="button small" onClick={() => void listen(row.id)}>Listen</button>
+              <div className="file-actions">
+                <button className="button small" onClick={() => void listen(row.id)}>Listen</button>
+                {teamId && row.owner_id === voice.viewer_id && <Link className="button small" href={`/uploads?project=${row.project_id}#upload-${row.id}`}>Manage upload</Link>}
+              </div>
+              {playback?.id === row.id && <audio controls autoPlay src={playback.url} aria-label={row.filename} />}
             </li>)}
           </ul> : <p className="muted">No audio recordings match.</p>}
         </section>}
         {!loadingDetails && filter !== 'audio' && <section className="panel">
           <div className="section-title"><h2>Submitted transcripts</h2><span>{transcripts.length} found</span></div>
-          {transcripts.length ? <ul className="contribution-list transcript-list">
+          {transcripts.length ? <ul className="file-list transcript-list">
             {transcripts.slice(0, limit).map(({ row, file }) => <li key={file.id + ':' + row.id}>
               <details>
                 <summary>{row.name || row.id}</summary>
                 <p className="helper">Recording {row.id} · {file.filename}</p>
                 <p className="transcript">{row.transcript}</p>
+                {teamId && file.owner_id === voice.viewer_id && <Link className="text-link" href={`/uploads?project=${file.project_id}#upload-${file.id}`}>Manage source upload</Link>}
               </details>
               <span className="muted">{file.author} · {row.timed ? formatDuration(row.seconds) + ' annotated' : 'Timing unavailable'}</span>
             </li>)}
