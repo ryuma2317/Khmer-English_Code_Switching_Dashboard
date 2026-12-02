@@ -15,13 +15,18 @@ export function voiceMime(filename: string) {
 }
 
 export const MAX_RECORDING_SECONDS = 7 * 24 * 60 * 60;
+export const ANNOTATION_TARGET_SECONDS = 10 * 60 * 60;
 type RecordingTotal = { count: number; recorded_seconds: number; untimed_recordings: number };
 export type VoiceUpload = {
-  id: string; project_id: string; author: string; filename: string; completed_at: string; duration_seconds: number | null;
+  id: string; project_id: string; owner_id: string | null; author: string; filename: string; completed_at: string; duration_seconds: number | null;
 };
 export type AnnotationTotal = {
   project_id: string; owner_id: string; author: string; count: number;
   annotated_seconds: number; untimed: number; updated_at: string;
+};
+export type SubmittedTranscript = { id: string; name: string; transcript: string; seconds: number; timed: boolean };
+export type AnnotationUpload = AnnotationTotal & {
+  id: string; filename: string; legacy: boolean; records: SubmittedTranscript[];
 };
 export type VoiceWorkspace = {
   role: 'lead' | 'member';
@@ -30,6 +35,7 @@ export type VoiceWorkspace = {
   members: Array<{ id: string; name: string; role: 'lead' | 'member' }>;
   uploads: VoiceUpload[];
   annotations: AnnotationTotal[];
+  annotationFiles: AnnotationUpload[];
   myAnnotations: AnnotationTotal[];
   viewer_id: string;
 };

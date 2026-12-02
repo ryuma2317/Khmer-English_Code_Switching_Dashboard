@@ -71,7 +71,7 @@ function TeamSettings({ team }: { team: Team }) {
           value={email} onChange={event => setEmail(event.target.value)} /></label>
         <button type="submit" className="button primary" disabled={busy}>Invite member</button>
       </form>
-      {error && <p role="alert" className="field-error">{error}</p>}
+      {error && <p role="alert" className="error-notice">{error}</p>}
       {notice && <p role="status" className="helper">{notice}</p>}
       {data && (
         <>
@@ -147,7 +147,7 @@ export function TeamHub() {
           </form>
         </div>
       </div>
-      {error && <p className="field-error" role="alert">{error}</p>}
+      {error && <p className="error-notice" role="alert">{error}</p>}
       <div className="two-column">
         <section className="panel">
           <div className="section-title"><h2>Create a team</h2></div>

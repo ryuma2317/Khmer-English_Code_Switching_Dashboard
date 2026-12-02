@@ -248,6 +248,10 @@ input[type="checkbox"] { accent-color: var(--accent); width: 17px; height: 17px;
 .import-explainer ul { padding-left: 18px; margin: 12px 0 0; list-style: disc; font-size: 13px; }
 .import-explainer li + li { margin-top: 8px; }
 .field-error { color: var(--danger); font-size: 13px; margin-top: 10px; }
+.error-notice { margin: 0 0 16px; padding: 12px 15px; border: 1px solid #ecc2c4; border-radius: 10px; background: #fff0ef; color: #812c32; font-size: 14px; }
+.transcript-list li { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.transcript-list summary { font-weight: 650; }
+.contribution-list audio { max-width: 100%; }
 .preview-warnings { background: var(--warn-soft); color: var(--warn); padding: 12px 14px; border-radius: 10px; font-size: 13px; margin: 12px 0; }
 .acknowledgement { display: flex; gap: 8px; align-items: flex-start; margin-top: 15px; font-size: 13px; }
 #import-history { scroll-margin-top: 16px; }

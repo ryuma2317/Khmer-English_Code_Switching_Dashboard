@@ -4,7 +4,7 @@ import { SiteFrame } from '../components/SiteFrame';
 
 export const metadata: Metadata = {
   title: 'Corpus | Khmer–English Dataset Workspace',
-  description: 'Track approved Khmer–English audio, spot missing evidence, and coordinate annotation work.',
+  description: 'Upload Khmer–English recordings and annotations and track your team’s progress.',
 };
 
 export default function RootLayout({

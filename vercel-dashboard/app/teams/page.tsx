@@ -9,7 +9,7 @@ export default async function TeamsPage() {
   const user = await verifiedUser();
   return (
     <>
-      <PageHeading title="Teams" description="Share an annotation snapshot with your project team." />
+      <PageHeading title="Teams" description="Create a workspace, invite teammates, and track project uploads." />
       {user ? <TeamHub /> : (
         <section className="panel">
           <div className="section-title"><h2>Sign in to join a team</h2></div>

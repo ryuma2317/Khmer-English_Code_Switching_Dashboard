@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import test from 'node:test';
 import { PGlite } from '@electric-sql/pglite';
 
@@ -141,6 +141,62 @@ test('team access follows invitation, membership, and snapshot revision rules', 
     assert.equal(teamProject.untimed_recordings, 1);
     assert.equal((await voice(member)).uploads[0].duration_seconds, 12.25);
 
+    const migrationFolder = new URL('../supabase/migrations/', import.meta.url);
+    const migration = (await readdir(migrationFolder)).find(name => name.endsWith('_corpus_upload_workspace.sql'));
+    assert.ok(migration);
+    await db.exec('reset role');
+    await db.exec(await readFile(new URL(migration, migrationFolder), 'utf8'));
+    await db.exec('set role service_role');
+
+    const feed = (actor, details = false) => value('select corpus_annotation_feed($1,$2,$3,$4)',
+      [team, actor, project.id, details]);
+    const annotated = { recordings: [{ key: 'task-alpha', taskId: 'alpha', source: 'speech-platform',
+      audio: 'alpha.wav', transcript: 'Submitted transcript', seconds: 7.5, completed: false }] };
+    const fileHash = 'a'.repeat(64);
+    const addAnnotations = (actor, hash = fileHash, data = annotated) =>
+      value('select corpus_add_annotation_upload($1,$2,$3,$4,$5,$6)', [team, project.id, actor, 'alpha.json', hash, data]);
+    assert.equal(await addAnnotations(outsider), 'missing');
+    assert.equal(await addAnnotations(member), 'saved');
+    assert.equal(await addAnnotations(member), 'duplicate');
+    assert.equal(await addAnnotations(lead, 'b'.repeat(64)), 'duplicate');
+    assert.equal(await feed(outsider), null);
+    assert.ok((await feed(lead)).some(item => item.legacy));
+    const fresh = (await feed(member, true)).find(item => !item.legacy);
+    assert.equal(fresh.annotated_seconds, 7.5);
+    assert.deepEqual(fresh.records, [{ id: 'alpha', name: 'alpha.wav', transcript: 'Submitted transcript', seconds: 7.5, timed: true }]);
+    assert.deepEqual((await feed(member)).find(item => item.id === fresh.id).records, []);
+    const deleteAnnotation = (actor, id) => value('select corpus_remove_annotation_upload($1,$2,$3)', [team, actor, id]);
+    assert.equal(await deleteAnnotation(lead, fresh.id), false);
+    assert.equal(await deleteAnnotation(member, fresh.id), true);
+    assert.ok((await feed(member)).every(item => item.legacy));
+    assert.equal(await addAnnotations(member), 'saved');
+
+    const reserveAudio = (actor, id, fingerprint, name = 'new.wav') =>
+      value('select corpus_reserve_audio($1,$2,$3,$4,$5,$6,$7,$8)', [team, project.id, actor, id, name, 'audio/wav', 500, fingerprint]);
+    const newAudioId = '20000000-0000-0000-0000-000000000003';
+    const otherAudioId = '20000000-0000-0000-0000-000000000004';
+    const reservation = await reserveAudio(member, newAudioId, fileHash);
+    assert.ok(reservation.path);
+    assert.deepEqual(await reserveAudio(member, newAudioId, fileHash), reservation);
+    assert.deepEqual(await reserveAudio(lead, otherAudioId, fileHash, 'other.wav'), { duplicate: true });
+    assert.equal(await completeWithDuration(member, newAudioId, 3), newAudioId);
+    assert.equal((await voice(lead)).uploads.find(item => item.id === newAudioId).owner_id, member);
+    const deleteAudio = (actor, id) => value('select corpus_remove_audio($1,$2,$3)', [team, actor, id]);
+    assert.equal(await deleteAudio(lead, newAudioId), false);
+    assert.equal(await deleteAudio(member, newAudioId), true);
+    assert.ok((await voice(member)).uploads.every(item => item.id !== newAudioId));
+
+    const legacyMigration = (await readdir(migrationFolder)).find(name => name.endsWith('_corpus_legacy_audio_fingerprints.sql'));
+    assert.ok(legacyMigration);
+    await db.exec('reset role');
+    await db.exec(await readFile(new URL(legacyMigration, migrationFolder), 'utf8'));
+    await db.exec('set role service_role');
+    await db.query('update corpus_voice_uploads set fingerprint = $1 where id in ($2,$3)',
+      [fileHash, memberUpload, leadUpload]);
+    assert.deepEqual(await reserveAudio(member, otherAudioId, fileHash), { duplicate: true });
+    assert.equal(await deleteAudio(lead, leadUpload), true);
+    assert.deepEqual(await reserveAudio(member, otherAudioId, fileHash), { duplicate: true });
+
     assert.equal(await save(member, 0), null);
     assert.equal(await save(lead, 0), 1);
     assert.equal(await save(lead, 0), null);
@@ -165,6 +221,8 @@ test('team access follows invitation, membership, and snapshot revision rules', 
       await assert.rejects(voice(lead), /permission denied/);
       await assert.rejects(db.query('select * from corpus_voice_uploads'), /permission denied/);
       await assert.rejects(annotations(lead), /permission denied/);
+      await assert.rejects(feed(lead, true), /permission denied/);
+      await assert.rejects(addAnnotations(member), /permission denied/);
       await assert.rejects(db.query('select * from corpus_project_annotations'), /permission denied/);
     }
   } finally {
