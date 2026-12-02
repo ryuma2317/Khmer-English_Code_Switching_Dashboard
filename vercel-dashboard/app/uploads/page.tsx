@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { createBrowserClient } from '@supabase/ssr';
 import { AudioLines, UploadCloud } from 'lucide-react';
 import { ConfirmDialog, PageHeading } from '@/components/UI';
@@ -46,7 +46,18 @@ export default function UploadsPage() {
   const [player, setPlayer] = useState<{ id: string; url: string } | null>(null);
   const [deletion, setDeletion] = useState<{ id: string; name: string; kind: 'audio' | 'annotation'; legacy?: boolean } | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+  const focusedUpload = useRef('');
   const query = new URLSearchParams({ team: teamId });
+
+  useEffect(() => {
+    const id = window.location.hash.slice(1);
+    if (!id.startsWith('upload-') || focusedUpload.current === id) return;
+    const row = document.getElementById(id);
+    if (!row) return;
+    focusedUpload.current = id;
+    row.focus({ preventScroll: true });
+    row.scrollIntoView({ block: 'center' });
+  }, [voice, project]);
 
   async function createProject(event: FormEvent) {
     event.preventDefault();
@@ -186,11 +197,13 @@ export default function UploadsPage() {
           <section className="panel">
             <div className="section-title"><h2>{voice.role === 'lead' ? 'Team annotation submissions' : 'My annotation submissions'}</h2></div>
             {voice.annotationFiles.some(item => item.project_id === project.id)
-              ? <ul className="mapping-list">{voice.annotationFiles.filter(item => item.project_id === project.id).map(item =>
-                <li key={item.id}><strong>{item.filename}</strong><span>{item.author} · {annotationSummary(item)}</span>
-                  {item.owner_id === voice.viewer_id && <button className="button small danger" type="button" disabled={busy}
+              ? <ul className="file-list">{voice.annotationFiles.filter(item => item.project_id === project.id).map(item =>
+                <li key={item.id} id={`upload-${item.id}`} tabIndex={-1}>
+                  <div className="file-details"><strong>{item.filename}</strong><span>{item.author} · {annotationSummary(item)}</span></div>
+                  {item.owner_id === voice.viewer_id && <div className="file-actions"><button className="button small danger" type="button" disabled={busy}
                     aria-label={`Delete ${item.filename}`}
-                    onClick={() => setDeletion({ id: item.id, name: item.filename, kind: 'annotation', legacy: item.legacy })}>Delete</button>}</li>)}</ul>
+                    onClick={() => setDeletion({ id: item.id, name: item.filename, kind: 'annotation', legacy: item.legacy })}>Delete</button></div>}
+                </li>)}</ul>
               : <p className="muted">There are no annotation submissions in this project yet.</p>}
           </section>
           <section className="panel">
@@ -201,15 +214,19 @@ export default function UploadsPage() {
               {voice.contributors.filter(item => item.project_id === project.id).map((item, index) =>
                 <li key={item.author + index}><strong>{item.author}</strong><span>{item.count} uploaded</span></li>)}
             </ul>}
+            {voice.role === 'lead' && <p className="helper">Each member can delete their own uploads.</p>}
             {project.count === 0 ? <p className="muted">There are no voice recordings in this project yet.</p>
-              : <ul className="mapping-list" aria-label="Recent voice recordings">
-                {voice.uploads.filter(item => item.project_id === project.id).map(item => <li key={item.id}>
-                  <strong>{item.filename}</strong><span>{item.author} · {new Date(item.completed_at).toLocaleString()}</span>
-                  <span>{item.duration_seconds === null ? 'Duration unavailable' : formatDuration(item.duration_seconds)}</span>
-                  <button type="button" className="button small voice-listen" onClick={() => void play(item.id)}>Listen</button>
+              : <ul className="file-list" aria-label="Recent voice recordings">
+                {voice.uploads.filter(item => item.project_id === project.id).map(item => <li key={item.id} id={`upload-${item.id}`} tabIndex={-1}>
+                  <div className="file-details"><strong>{item.filename}</strong>
+                    <span>{item.author} · {new Date(item.completed_at).toLocaleString()}</span>
+                    <span>{item.duration_seconds === null ? 'Duration unavailable' : formatDuration(item.duration_seconds)}</span>
+                  </div>
+                  <div className="file-actions"><button type="button" className="button small" onClick={() => void play(item.id)}>Listen</button>
                   {item.owner_id === voice.viewer_id && <button className="button small danger" type="button" disabled={busy}
                     aria-label={`Delete ${item.filename}`}
                     onClick={() => setDeletion({ id: item.id, name: item.filename, kind: 'audio' })}>Delete</button>}
+                  </div>
                   {player?.id === item.id && <audio controls autoPlay src={player.url} aria-label={item.filename} />}
                 </li>)}
               </ul>}
