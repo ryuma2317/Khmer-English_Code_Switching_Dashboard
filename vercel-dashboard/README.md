@@ -27,9 +27,10 @@ Open `http://localhost:3000`. The public demo works immediately. To enable accou
 - To start a team, verify your email, go to **Teams**, and choose **Create team**. In **Manage members**, enter your teammate’s email and share the site URL. The invitation appears under **Teams** once they verify and sign in with that email. Invitations expire after seven days. Team invitations appear in the app.
 - Each email can register one account. New team names are unique across Corpus. Recording project names are unique within their team. Capitalization and surrounding spaces do not make names distinct.
 - Create a team with a recording project. Each member, including the lead, can use **Uploads** to submit their own audio (up to 20 MB) or annotation ZIP, JSON, or JSONL export (up to 3 MB). **Overview** shows annotated time from timestamped transcripts and the remaining time toward the 10-hour submission target. Browser-measured audio upload time appears separately. Members see their own uploads. Leads see the project totals and a per-member report.
-- A lead can separately import annotation ZIP, JSON, and JSONL snapshots, map source authors to team accounts, and manage membership. Shared annotation saves allow up to 3 MiB. Voice uploads count on the dashboard as soon as they are saved. Approved annotation hours require review and duration evidence in an annotation export.
-- Use **Download progress CSV** under **Overview → Team progress** to download the selected project's approved hours and targets. The file includes the snapshot date, coverage, and credit basis.
-- For a real-data walkthrough, use an authorized export with review status, measured full-recording duration, and annotation author IDs. When these fields are absent, the transcript can still be inspected and the missing evidence is shown explicitly.
+- **Members** shows the same totals by contributor. **Recordings** lets members listen to audio and search their submitted transcripts. A team lead can see the team’s recordings and transcripts.
+- Use **Download progress CSV** under **Members** for annotated seconds, recorded seconds, and the 10-hour target.
+- **Uploads** lets you delete your own files. Deleting a file removes its time from project totals. Earlier annotations from before file-level tracking are listed together as one group.
+- Duplicate audio content, files, and source records are rejected within a recording project. Annotation time uses transcript timestamps or an available full-recording duration. Files without either still show their transcripts.
 
 ## Verify a change
 

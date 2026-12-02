@@ -2,12 +2,11 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { AudioLines, FolderSearch, LayoutDashboard, UploadCloud, Users, UsersRound } from 'lucide-react';
+import { AudioLines, FolderSearch, LayoutDashboard, Users, UsersRound } from 'lucide-react';
 import { useWorkspace } from '../context/WorkspaceContext';
 
 const links = [
   { href: '/dashboard', label: 'Overview', icon: LayoutDashboard },
-  { href: '/import', label: 'Import', icon: UploadCloud },
   { href: '/members', label: 'Members', icon: Users },
   { href: '/recordings', label: 'Recordings', icon: FolderSearch },
   { href: '/uploads', label: 'Uploads', icon: AudioLines },
@@ -25,7 +24,7 @@ export default function SprintNavigation() {
         <span><strong>Corpus</strong><small>Khmer–English dataset</small></span>
       </Link>
       <nav aria-label="Main navigation">
-        {links.filter(link => link.href === '/uploads' ? shared : link.href !== '/import' || !shared).map(({ href, label, icon: Icon }) => (
+        {links.filter(link => shared || link.href !== '/uploads').map(({ href, label, icon: Icon }) => (
           <Link key={href} href={href} aria-current={pathname === href ? 'page' : undefined}>
             <Icon size={18} aria-hidden="true" />{label}
           </Link>

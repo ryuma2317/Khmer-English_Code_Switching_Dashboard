@@ -55,13 +55,16 @@ export function AccountForm({ mode, enabled, changed }: {
       } else if (creating) {
         const name = String(form.get('name') ?? '').trim();
         if (!name) throw new Error('Enter your name.');
-        const { error: problem } = await auth.signUp({
+        const { data, error: problem } = await auth.signUp({
           email, password, options: { data: { display_name: name }, emailRedirectTo: callback.href },
         });
-        if (problem && !['user_already_exists', 'email_exists'].includes(problem.code ?? '')) {
+        if (['user_already_exists', 'email_exists'].includes(problem?.code ?? '') || data.user?.identities?.length === 0) {
+          throw new Error('An account already uses this email. Sign in or reset your password.');
+        }
+        if (problem) {
           throw new Error('Account creation could not be completed. Check the form and try again.');
         }
-        setNotice('If you can sign up with this email, check your inbox for a confirmation link. If you already have an account, sign in or reset your password.');
+        setNotice('Check your inbox for a confirmation link. If none arrives, try signing in or requesting a password reset.');
       } else if (recovering) {
         callback.searchParams.set('flow', 'recovery');
         const { error: problem } = await auth.resetPasswordForEmail(email, { redirectTo: callback.href });
@@ -84,7 +87,7 @@ export function AccountForm({ mode, enabled, changed }: {
         <span className="brand-mark"><AudioLines size={22} aria-hidden="true" /></span>
         <h2>Keep your team’s annotation work in view.</h2>
         <p>One workspace for verified progress, source records and the reviews that still need attention.</p>
-        <div className="account-privacy"><LockKeyhole size={18} aria-hidden="true" /> Shared snapshots are visible to authorized team members.</div>
+        <div className="account-privacy"><LockKeyhole size={18} aria-hidden="true" /> Project uploads are visible to authorized team members.</div>
       </aside>
       <section className="account-card" aria-labelledby="account-title">
         <h1 id="account-title">{copy.title}</h1><p>{copy.text}</p>

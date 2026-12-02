@@ -4,8 +4,8 @@ import Link from 'next/link';
 import { useRef, useState, type FormEvent } from 'react';
 import { createBrowserClient } from '@supabase/ssr';
 import { AudioLines, UploadCloud } from 'lucide-react';
-import { PageHeading } from '@/components/UI';
-import { annotationSummary, useRecordingProject, useVoiceWorkspace, voiceRequest } from '@/components/VoiceWorkspace';
+import { ConfirmDialog, PageHeading } from '@/components/UI';
+import { annotationSummary, useUploadProject, voiceRequest } from '@/components/VoiceWorkspace';
 import { useWorkspace } from '@/context/WorkspaceContext';
 import { authConfig } from '@/lib/authConfig';
 import { formatDuration } from '@/lib/workspace';
@@ -37,16 +37,15 @@ function readDuration(file: File): Promise<number | null> {
 
 export default function UploadsPage() {
   const { teamId, loading } = useWorkspace();
-  const [projectId, setProjectId] = useRecordingProject(teamId);
-  const { voice, problem, reload } = useVoiceWorkspace(teamId, projectId);
+  const { voice, problem, project, select: setProjectId, reload } = useUploadProject();
   const [projectName, setProjectName] = useState('');
   const [file, setFile] = useState<File | null>(null);
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [player, setPlayer] = useState<{ id: string; url: string } | null>(null);
+  const [deletion, setDeletion] = useState<{ id: string; name: string; kind: 'audio' | 'annotation'; legacy?: boolean } | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
-  const project = voice?.projects.find(item => item.id === projectId) ?? voice?.projects[0];
   const query = new URLSearchParams({ team: teamId });
 
   async function createProject(event: FormEvent) {
@@ -103,7 +102,7 @@ export default function UploadsPage() {
       let uploadError = '';
       try {
         const reservation = await voiceRequest<{ path: string; token: string; mime: string }>(query,
-          { action: 'reserve', team: teamId, project: project.id, id, filename: file.name, size: file.size });
+          { action: 'reserve', team: teamId, project: project.id, id, filename: file.name, size: file.size, fingerprint });
         const client = createBrowserClient(config.url, config.key);
         const result = await client.storage.from(VOICE_BUCKET)
           .uploadToSignedUrl(reservation.path, reservation.token, file, { contentType: reservation.mime });
@@ -124,6 +123,25 @@ export default function UploadsPage() {
     finally { setBusy(false); }
   }
 
+  async function deleteUpload() {
+    if (!deletion) return;
+    setBusy(true); setStatus(''); setError('');
+    try {
+      if (deletion.kind === 'audio') {
+        await voiceRequest(query, { action: 'delete', team: teamId, id: deletion.id });
+      } else {
+        const params = new URLSearchParams({ team: teamId, id: deletion.id });
+        const response = await fetch('/api/annotations?' + params, { method: 'DELETE' });
+        if (!response.ok) throw new Error((await response.json()).error ?? 'The file could not be deleted.');
+      }
+      if (player?.id === deletion.id) setPlayer(null);
+      setDeletion(null);
+      await reload();
+      setStatus('Upload deleted and project totals updated.');
+    } catch (failure) { setDeletion(null); setError((failure as Error).message); }
+    finally { setBusy(false); }
+  }
+
   async function play(id: string) {
     setError('');
     setPlayer(null);
@@ -140,8 +158,8 @@ export default function UploadsPage() {
     {loading ? <p role="status">Loading workspace…</p> : !teamId
       ? <p>Open a shared workspace from <Link className="text-link" href="/teams">Teams</Link> to submit your work.</p>
       : <>
-        {problem && <p role="alert" className="field-error">{problem}</p>}
-        {error && <p role="alert" className="field-error">{error}</p>}
+        {problem && <p role="alert" className="error-notice">{problem}</p>}
+        {error && <p role="alert" className="error-notice">{error}</p>}
         {status && <p role="status" className="notice upload-notice">{status} <Link className="text-link" href="/dashboard">Open Overview</Link></p>}
         {voice?.role === 'lead' && <section className="panel">
           <div className="section-title"><h2>Recording projects</h2></div>
@@ -164,14 +182,15 @@ export default function UploadsPage() {
               <button className="button primary" disabled={!file || busy}>{busy ? 'Saving…' : 'Submit file'}</button>
             </form>
             <p className="helper">Audio files up to 20 MB. Annotation ZIP, JSON, and JSONL files up to 3 MB. Both are credited to your signed-in account.</p>
-            {voice.role === 'lead' && <Link className="text-link" href="/import">Import a reviewed annotation snapshot</Link>}
           </section>
           <section className="panel">
             <div className="section-title"><h2>{voice.role === 'lead' ? 'Team annotation submissions' : 'My annotation submissions'}</h2></div>
-            <p className="helper">Annotated time uses transcript timestamps or measured duration with completion evidence. Approved hours are tracked separately.</p>
-            {voice.annotations.some(item => item.project_id === project.id)
-              ? <ul className="mapping-list">{voice.annotations.filter(item => item.project_id === project.id).map((item, index) =>
-                <li key={item.owner_id + index}><strong>{item.author}</strong><span>{annotationSummary(item)}</span></li>)}</ul>
+            {voice.annotationFiles.some(item => item.project_id === project.id)
+              ? <ul className="mapping-list">{voice.annotationFiles.filter(item => item.project_id === project.id).map(item =>
+                <li key={item.id}><strong>{item.filename}</strong><span>{item.author} · {annotationSummary(item)}</span>
+                  {item.owner_id === voice.viewer_id && <button className="button small danger" type="button" disabled={busy}
+                    aria-label={`Delete ${item.filename}`}
+                    onClick={() => setDeletion({ id: item.id, name: item.filename, kind: 'annotation', legacy: item.legacy })}>Delete</button>}</li>)}</ul>
               : <p className="muted">There are no annotation submissions in this project yet.</p>}
           </section>
           <section className="panel">
@@ -188,11 +207,19 @@ export default function UploadsPage() {
                   <strong>{item.filename}</strong><span>{item.author} · {new Date(item.completed_at).toLocaleString()}</span>
                   <span>{item.duration_seconds === null ? 'Duration unavailable' : formatDuration(item.duration_seconds)}</span>
                   <button type="button" className="button small voice-listen" onClick={() => void play(item.id)}>Listen</button>
+                  {item.owner_id === voice.viewer_id && <button className="button small danger" type="button" disabled={busy}
+                    aria-label={`Delete ${item.filename}`}
+                    onClick={() => setDeletion({ id: item.id, name: item.filename, kind: 'audio' })}>Delete</button>}
                   {player?.id === item.id && <audio controls autoPlay src={player.url} aria-label={item.filename} />}
                 </li>)}
               </ul>}
           </section>
         </> : <p className="muted">A team lead needs to create a recording project before uploads can start.</p>)}
       </>}
+    {deletion && <ConfirmDialog title="Delete this upload?" confirmLabel="Delete upload" disabled={busy}
+      onCancel={() => { if (!busy) setDeletion(null); }} onConfirm={() => void deleteUpload()}>
+      {deletion.legacy ? 'This removes the entire group of earlier annotations. They were saved together before individual file tracking.'
+        : `Delete ${deletion.name} from this project? Its time will be removed from your totals.`}
+    </ConfirmDialog>}
   </>;
 }

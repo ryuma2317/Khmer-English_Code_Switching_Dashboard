@@ -1,5 +1,5 @@
 import { teamDatabase, verifiedUser } from '@/lib/authServer';
-import { MAX_RECORDING_SECONDS, MAX_VOICE_BYTES, VOICE_BUCKET, validWorkspaceId as validId, voiceMime, type AnnotationTotal } from '@/lib/voice';
+import { MAX_RECORDING_SECONDS, MAX_VOICE_BYTES, VOICE_BUCKET, validWorkspaceId as validId, voiceMime, type AnnotationTotal, type AnnotationUpload } from '@/lib/voice';
 
 const json = (value: object, status = 200) => Response.json(value, { status, headers: { 'Cache-Control': 'private, no-store' } });
 const error = (message: string, status: number) => json({ error: message }, status);
@@ -27,19 +27,33 @@ export async function GET(request: Request) {
   const actor = { p_team: team, p_actor: user.id };
   const [view, annotations] = await Promise.all([
     db.rpc('corpus_voice_view', { ...actor, p_project: project }),
-    db.rpc('corpus_annotation_totals', actor),
+    db.rpc('corpus_annotation_feed', { ...actor, p_project: project, p_details: searchParams.get('details') === '1' }),
   ]);
   if (view.error || annotations.error) return error('Project uploads could not be loaded.', 503);
   if (!view.data || !annotations.data) return error('You do not have access to this team.', 404);
-  const totals = annotations.data as AnnotationTotal[];
-  return json({ ...view.data, viewer_id: user.id, annotations: totals,
+  const files = annotations.data as AnnotationUpload[];
+  const byContributor = new Map<string, AnnotationTotal>();
+  for (const file of files) {
+    const key = file.project_id + ':' + file.owner_id;
+    const total = byContributor.get(key);
+    if (total) {
+      total.count += file.count;
+      total.annotated_seconds += file.annotated_seconds;
+      total.untimed += file.untimed;
+    } else {
+      const { project_id, owner_id, author, count, annotated_seconds, untimed, updated_at } = file;
+      byContributor.set(key, { project_id, owner_id, author, count, annotated_seconds, untimed, updated_at });
+    }
+  }
+  const totals = [...byContributor.values()];
+  return json({ ...view.data, viewer_id: user.id, annotations: totals, annotationFiles: files,
     myAnnotations: totals.filter(row => row.owner_id === user.id) });
 }
 
 export async function POST(request: Request) {
   const origin = request.headers.get('origin');
   const fetchSite = request.headers.get('sec-fetch-site');
-  if ((origin && origin !== new URL(request.url).origin) || (fetchSite && fetchSite !== 'same-origin')
+  if ((origin && origin !== new URL(request.url).origin && !(origin === 'null' && fetchSite === 'same-origin')) || (fetchSite && fetchSite !== 'same-origin')
     || request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json') {
     return error('This action must come from the dashboard.', 403);
   }
@@ -65,21 +79,36 @@ export async function POST(request: Request) {
   }
   if (!validId(body.id)) return error('Choose a valid recording.', 400);
   const upload = { ...identity, p_id: body.id };
+  if (body.action === 'delete') {
+    const lookup = await db.rpc('corpus_voice_file', { ...upload, p_pending: true });
+    if (lookup.error) return error('The recording could not be checked.', 503);
+    if (!lookup.data) return error('This recording is unavailable or belongs to another member.', 404);
+    const removedFile = await db.storage.from(VOICE_BUCKET).remove([(lookup.data as VoiceFile).path]);
+    if (removedFile.error) return error('The audio file could not be deleted. Try again.', 503);
+    const removed = await db.rpc('corpus_remove_audio', upload);
+    if (removed.error) return error('The recording could not be removed from the project. Try again.', 503);
+    return json({ deleted: true });
+  }
   if (body.action === 'reserve') {
     const filename = typeof body.filename === 'string' ? body.filename.trim() : '';
     const bytes = body.size;
+    const fingerprint = body.fingerprint;
     const mime = voiceMime(filename);
     if (!validId(body.project) || !mime || !filename || filename.length > 180
       || /[\u0000-\u001f\u007f/\\]/u.test(filename)
-      || typeof bytes !== 'number' || !Number.isInteger(bytes) || bytes < 1 || bytes > MAX_VOICE_BYTES) {
+      || typeof bytes !== 'number' || !Number.isInteger(bytes) || bytes < 1 || bytes > MAX_VOICE_BYTES
+      || typeof fingerprint !== 'string' || !/^[0-9a-f]{64}$/.test(fingerprint)) {
       return error('Choose a supported audio file up to 20 MB.', 400);
     }
-    const reservation = await db.rpc('corpus_begin_voice', {
-      ...upload, p_project: body.project, p_filename: filename, p_mime: mime, p_bytes: bytes,
+    const reservation = await db.rpc('corpus_reserve_audio', {
+      ...upload, p_project: body.project, p_filename: filename, p_mime: mime, p_bytes: bytes, p_fingerprint: fingerprint,
     });
+    if (reservation.data?.duplicate || reservation.error?.code === '23505') {
+      return error('This audio file already exists in the project.', 409);
+    }
     if (reservation.error) return error('The recording could not be reserved.', 503);
-    if (!reservation.data) return error('Recording project unavailable or an upload already uses that ID.', 404);
-    const signed = await db.storage.from(VOICE_BUCKET).createSignedUploadUrl(reservation.data, { upsert: false });
+    if (!reservation.data?.path) return error('Recording project unavailable or an upload already uses that ID.', 404);
+    const signed = await db.storage.from(VOICE_BUCKET).createSignedUploadUrl(reservation.data.path, { upsert: false });
     return signed.error ? error('The upload could not be started.', 503)
       : json({ path: signed.data.path, token: signed.data.token, mime });
   }

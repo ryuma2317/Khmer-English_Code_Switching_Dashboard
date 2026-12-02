@@ -8,7 +8,7 @@ import ClientProviders, { DashboardContent } from './ClientProviders';
 import SprintNavigation from './SprintNavigation';
 import { TEAM_SESSION_KEY } from '@/lib/teamWorkspace';
 
-const workspacePaths = new Set(['/dashboard', '/import', '/members', '/recordings', '/teams', '/uploads']);
+const workspacePaths = new Set(['/dashboard', '/members', '/recordings', '/teams', '/uploads']);
 
 export function PublicDemoLink({ className = 'button primary', children = 'Explore the demo' }: {
   className?: string; children?: ReactNode;
