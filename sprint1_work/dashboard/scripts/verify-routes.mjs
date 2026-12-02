@@ -10,7 +10,12 @@ try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   const failures = [];
   page.on('pageerror', error => failures.push(error.message));
-  const routes = [{ path: '/', title: 'Dataset dashboard foundation', label: 'Overview' }, { path: '/import', title: 'Import', label: 'Import' }, { path: '/members', title: 'Members', label: 'Members' }, { path: '/recordings', title: 'Recordings', label: 'Recordings' }];
+  const routes = [
+    { path: '/', title: 'Dataset overview', label: 'Overview' },
+    { path: '/import', title: 'Import a snapshot', label: 'Import' },
+    { path: '/members', title: 'Member progress', label: 'Members' },
+    { path: '/recordings', title: 'Recording list', label: 'Recordings' },
+  ];
   for (const [size, width] of [['desktop', 1280], ['mobile', 390]]) {
     await page.setViewportSize({ width, height: 900 });
     for (const route of routes) {
@@ -20,11 +25,9 @@ try {
       const nav = page.getByRole('navigation', { name: 'Main navigation' });
       assert.equal(await nav.getByRole('link').count(), 4);
       assert.equal(await nav.getByRole('link', { name: route.label, exact: true }).getAttribute('aria-current'), 'page');
-      assert.equal(await page.locator('input[type=file], table, [role=progressbar]').count(), 0);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
-      if (route.path !== '/') await page.getByRole('heading', { name: 'This screen is reserved for a later sprint.' }).waitFor();
       await page.screenshot({ path: `../evidence/${size}-${route.label.toLowerCase()}.png`, fullPage: true });
-      result.push({ route: route.path, viewport: size, status: response.status(), activeNavigation: route.label, foundationOnly: true, horizontalOverflow: false });
+      result.push({ route: route.path, viewport: size, status: response.status(), activeNavigation: route.label, horizontalOverflow: false });
     }
   }
   await page.goto(baseUrl);

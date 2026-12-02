@@ -1,6 +1,81 @@
+'use client';
+
 import Link from 'next/link';
-import { ArrowUpRight, CheckCircle2, FileJson, Layers, Users } from 'lucide-react';
+import { ArrowUpRight, AudioLines, CircleCheck, Clock3, FileText, FileWarning, Upload } from 'lucide-react';
+import { Badge, Empty, PageHeading, Stat, Tip } from '../components/UI';
+import { TeamProgress } from '../components/TeamProgress';
+import { useWorkspace } from '../context/WorkspaceContext';
+import { hours, metrics } from '../lib/workspace';
 
 export default function Overview() {
-  return <><div className="foundation-eyebrow">SPRINT 1 / APPLICATION FOUNDATION</div><h1>Dataset dashboard foundation</h1><p className="foundation-intro">A starting point for tracking Khmer–English speech data. Sprint 1 establishes the contract, project structure and navigation.</p><section className="foundation-status"><CheckCircle2 size={23}/><div><strong>Foundation ready for review</strong><p>Four routes are in place. Dashboard metrics, uploads, member tracking and recording search remain planned work.</p></div></section><div className="foundation-grid"><section className="foundation-card"><Layers size={23}/><h2>Project structure</h2><p>Next.js App Router, TypeScript, Tailwind CSS and responsive navigation.</p><span className="ready-tag">Sprint 1 deliverable</span></section><section className="foundation-card"><FileJson size={23}/><h2>Data contract</h2><p>Typed records and runtime validation preserve unknown duration and distinguish native exports from Label Studio compatibility.</p><span className="ready-tag">Sprint 1 deliverable</span></section><section className="foundation-card"><Users size={23}/><h2>Client clarification</h2><p>The actual anonymized sample, target definition and attribution agreement are still pending.</p><span className="planned-tag">External evidence pending</span></section></div><section className="foundation-routes"><h2>Reserved screens</h2><p>These pages provide the route structure for future implementation.</p>{[{href:'/import',name:'Import',detail:'Upload, preview and import history'}, {href:'/members',name:'Members',detail:'Contribution mapping and agreed targets'}, {href:'/recordings',name:'Recordings',detail:'Search, quality filters and source inspection'}].map(route => <Link key={route.href} href={route.href}><div><strong>{route.name}</strong><span>{route.detail}</span></div><ArrowUpRight size={18}/></Link>)}</section></>;
+  const { data, loading } = useWorkspace();
+  const project = data.projects.find(item => item.key === data.selectedProject);
+  const records = data.recordings.filter(record => record.projectKey === data.selectedProject);
+  const totals = metrics(records);
+  const batches = data.batches.filter(batch => batch.projectKeys.includes(data.selectedProject)).slice(-4).reverse();
+  const attention = [
+    { issue: 'duration', label: 'Missing duration', count: totals.missingDuration, icon: Clock3 },
+    { issue: 'transcript', label: 'Needs a completed transcript', count: totals.needsTranscript, icon: FileWarning },
+    { issue: 'collector', label: 'Missing collector', count: records.filter(record => !record.collector?.trim()).length, icon: FileWarning },
+  ];
+  return (
+    <>
+      <PageHeading title="Dataset overview"
+        description="Review recording counts, measured audio and annotation progress."
+        action={<Link href="/import" className="button primary"><Upload size={16} /> Import snapshot</Link>} />
+      {loading ? <p role="status">Loading overview…</p> : !project ? <Empty /> : (
+        <>
+          <div className="snapshot-strip">
+            <div><strong>{project.name}</strong><Badge value={project.coverage} /></div>
+            {project.lastImport && <span className="muted">Last import {new Date(project.lastImport).toLocaleString()}</span>}
+          </div>
+          <div className="stats-grid">
+            <Stat label="Imported recordings" value={totals.count} detail="Unique recordings in this project" icon={<AudioLines size={19} />} />
+            <Stat label="Known audio hours" value={hours(totals.seconds)}
+              detail={`${totals.seconds.toLocaleString()} s measured · ${totals.missingDuration} with unknown duration`} icon={<Clock3 size={19} />} />
+            <Stat label="Completed audio hours" value={hours(totals.completedSeconds)}
+              detail={`${totals.completed} completed · ${totals.completedUnknown} with unknown duration`} icon={<FileText size={19} />} />
+            <Stat label="Approved audio hours" value={hours(totals.approvedSeconds)} accent
+              detail={`${totals.approved} with explicit approval`} icon={<CircleCheck size={19} />} />
+          </div>
+          {project.coverage !== 'complete' && <Tip>These totals describe the imported records. The export does not establish coverage of the whole project.</Tip>}
+          <TeamProgress workspace={data} project={project} />
+          <div className="overview-grid">
+            <section className="panel">
+              <div className="section-title"><h2>Annotation progress</h2></div>
+              <p>{totals.completed} of {totals.count} imported recordings have completed transcripts.</p>
+              <progress aria-label="Completed transcripts" max={Math.max(1, totals.count)} value={totals.completed} />
+              <p className="helper">Hours exclude unknown durations. Approval requires explicit record-level evidence.</p>
+              <Link href="/members" className="text-link">View member progress <ArrowUpRight size={16} /></Link>
+            </section>
+            <section className="panel">
+              <div className="section-title">
+                <h2>Recordings needing attention</h2>
+                <Link href="/recordings?issue=any" className="text-link">{totals.affected} unique recordings</Link>
+              </div>
+              {attention.map(({ issue, label, count, icon: Icon }) => (
+                <Link className="attention-row" href={`/recordings?issue=${issue}`} key={issue}>
+                  <span className="attention-symbol"><Icon size={18} /></span>
+                  <strong>{label}</strong><b>{count}</b><ArrowUpRight size={16} />
+                </Link>
+              ))}
+            </section>
+          </div>
+          <section className="panel">
+            <div className="section-title">
+              <h2>Recent imports</h2>
+              <Link className="text-link" href="/import#import-history">View import history <ArrowUpRight size={16} /></Link>
+            </div>
+            {batches.map(batch => (
+              <div className="history-row" key={batch.id}>
+                <span className="file-icon"><Upload size={18} /></span>
+                <div><strong>{batch.filename}</strong><span>{new Date(batch.at).toLocaleString()}</span></div>
+                <div className="history-counts"><b>{batch.added} added</b><span>{batch.updated} updated · {batch.rejected} rejected</span></div>
+              </div>
+            ))}
+          </section>
+        </>
+      )}
+    </>
+  );
 }

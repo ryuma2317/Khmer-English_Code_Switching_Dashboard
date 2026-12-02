@@ -1,0 +1,35 @@
+'use client';
+
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { AudioLines, FolderSearch, LayoutDashboard, Users, UsersRound } from 'lucide-react';
+import { useWorkspace } from '../context/WorkspaceContext';
+
+const links = [
+  { href: '/dashboard', label: 'Overview', icon: LayoutDashboard },
+  { href: '/members', label: 'Members', icon: Users },
+  { href: '/recordings', label: 'Recordings', icon: FolderSearch },
+  { href: '/uploads', label: 'Uploads', icon: AudioLines },
+  { href: '/teams', label: 'Teams', icon: UsersRound },
+];
+
+export default function SprintNavigation() {
+  const pathname = usePathname();
+  const { shared } = useWorkspace();
+  return (
+    <header className="dashboard-sidebar">
+      <a href="#main-content" className="skip-link">Skip to content</a>
+      <Link className="dashboard-brand" href="/dashboard">
+        <span className="brand-mark"><AudioLines size={22} aria-hidden="true" /></span>
+        <span><strong>Corpus</strong><small>Khmer–English dataset</small></span>
+      </Link>
+      <nav aria-label="Main navigation">
+        {links.filter(link => shared || link.href !== '/uploads').map(({ href, label, icon: Icon }) => (
+          <Link key={href} href={href} aria-current={pathname === href ? 'page' : undefined}>
+            <Icon size={18} aria-hidden="true" />{label}
+          </Link>
+        ))}
+      </nav>
+    </header>
+  );
+}
