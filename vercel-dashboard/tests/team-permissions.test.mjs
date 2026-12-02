@@ -186,6 +186,17 @@ test('team access follows invitation, membership, and snapshot revision rules', 
     assert.equal(await deleteAudio(member, newAudioId), true);
     assert.ok((await voice(member)).uploads.every(item => item.id !== newAudioId));
 
+    const legacyMigration = (await readdir(migrationFolder)).find(name => name.endsWith('_corpus_legacy_audio_fingerprints.sql'));
+    assert.ok(legacyMigration);
+    await db.exec('reset role');
+    await db.exec(await readFile(new URL(legacyMigration, migrationFolder), 'utf8'));
+    await db.exec('set role service_role');
+    await db.query('update corpus_voice_uploads set fingerprint = $1 where id in ($2,$3)',
+      [fileHash, memberUpload, leadUpload]);
+    assert.deepEqual(await reserveAudio(member, otherAudioId, fileHash), { duplicate: true });
+    assert.equal(await deleteAudio(lead, leadUpload), true);
+    assert.deepEqual(await reserveAudio(member, otherAudioId, fileHash), { duplicate: true });
+
     assert.equal(await save(member, 0), null);
     assert.equal(await save(lead, 0), 1);
     assert.equal(await save(lead, 0), null);
