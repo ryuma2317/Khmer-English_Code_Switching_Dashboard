@@ -115,7 +115,7 @@ function RecordingList() {
     .filter((value): value is string => Boolean(value?.trim())))].sort();
   const memberLabel = member === UNATTRIBUTED ? 'Unattributed' : data.members.find(item => item.id === member)?.name;
   function clear() {
-    setQuery(''); setState('all'); setIssue('all'); setActor(''); setMember(''); setPage(1);
+    setQuery(''); setState('all'); setIssue('all'); setActor(''); setMember(''); setSort('id'); setPage(1);
   }
 
   return (
